@@ -16,7 +16,8 @@
     "operations_and_team",
     "financial_projections",
     "funding_needs",
-    "milestones_and_risks"
+    "milestones_and_risks",
+    "figures"
   ],
   "fields": [
     {
@@ -81,6 +82,12 @@
       "label": "Milestones and Risks",
       "fieldname": "milestones_and_risks",
       "fieldtype": "Text Editor"
+    },
+    {
+      "fieldname": "figures",
+      "label": "Figures",
+      "fieldtype": "Table",
+      "options": "Pitch Financial Figure"
     }
   ],
   "permissions": [
@@ -91,6 +98,13 @@
       "create": 1,
       "delete": 1,
       "print": 1
+    },
+    {
+      "role": "Pitch Author",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "if_owner": 1
     }
   ]
 }

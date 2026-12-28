@@ -1,0 +1,41 @@
+{
+  "doctype": "DocType",
+  "name": "Pitch Slide",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "title",
+      "label": "Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "body",
+      "label": "Body",
+      "fieldtype": "Small Text",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "notes",
+      "label": "Notes",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "chart_metric",
+      "label": "Chart Metric",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "description": "Exact metric from the plan. One currency and up to eight periods per chart."
+    }
+  ],
+  "permissions": [],
+  "istable": 1,
+  "editable_grid": 1,
+  "field_order": [
+    "title",
+    "body",
+    "notes",
+    "chart_metric"
+  ]
+}

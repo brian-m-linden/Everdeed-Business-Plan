@@ -1,0 +1,71 @@
+{
+  "doctype": "DocType",
+  "name": "AI Prompt Template",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "feature",
+      "label": "Feature",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Deck\nSlide\nElevator\nScript\nRehearsal\nEvaluation",
+      "default": "Deck"
+    },
+    {
+      "fieldname": "active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "instructions",
+      "label": "Instructions",
+      "fieldtype": "Long Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "permitted_context",
+      "label": "Permitted Context",
+      "fieldtype": "Small Text",
+      "description": "Comma-separated plan field names"
+    },
+    {
+      "fieldname": "input_variables",
+      "label": "Input Variables",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "output_structure",
+      "label": "Output Structure",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "revision",
+      "label": "Revision",
+      "fieldtype": "Int",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0
+    }
+  ],
+  "autoname": "field:feature",
+  "track_changes": 1,
+  "field_order": [
+    "feature",
+    "active",
+    "instructions",
+    "permitted_context",
+    "input_variables",
+    "output_structure",
+    "revision"
+  ]
+}

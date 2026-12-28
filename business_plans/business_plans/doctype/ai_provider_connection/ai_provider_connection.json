@@ -1,0 +1,86 @@
+{
+  "doctype": "DocType",
+  "name": "AI Provider Connection",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "connection_id",
+      "label": "Connection Id",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "provider_type",
+      "label": "Provider Type",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "openai\nanthropic\ngemini\nazure\nmistral\nopenrouter\nanythingllm\ncompatible\nollama",
+      "default": "openai"
+    },
+    {
+      "fieldname": "model",
+      "label": "Model",
+      "fieldtype": "Data",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "endpoint",
+      "label": "Endpoint",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "deployment",
+      "label": "Deployment",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "api_version",
+      "label": "Api Version",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "workspace_slug",
+      "label": "Workspace Slug",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "api_key",
+      "label": "Api Key",
+      "fieldtype": "Password"
+    },
+    {
+      "fieldname": "input_per_million",
+      "label": "Input Per Million",
+      "fieldtype": "Float"
+    },
+    {
+      "fieldname": "output_per_million",
+      "label": "Output Per Million",
+      "fieldtype": "Float"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    }
+  ],
+  "autoname": "field:connection_id",
+  "track_changes": 0,
+  "field_order": [
+    "connection_id",
+    "provider_type",
+    "model",
+    "endpoint",
+    "deployment",
+    "api_version",
+    "workspace_slug",
+    "api_key",
+    "input_per_million",
+    "output_per_million"
+  ]
+}

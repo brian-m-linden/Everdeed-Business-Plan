@@ -1,0 +1,55 @@
+{
+  "doctype": "DocType",
+  "name": "Pitch Financial Figure",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "metric",
+      "label": "Metric",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "period_label",
+      "label": "Period Label",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "kind",
+      "label": "Kind",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "in_list_view": 1,
+      "options": "Actual\nForecast"
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "in_list_view": 1,
+      "options": "Currency"
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "in_list_view": 1,
+      "precision": "2",
+      "options": "currency"
+    }
+  ],
+  "permissions": [],
+  "istable": 1,
+  "editable_grid": 1,
+  "field_order": [
+    "metric",
+    "period_label",
+    "kind",
+    "currency",
+    "amount"
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "name": "Business Plans",
+  "title": "Business Plans",
+  "module": "Business Plans",
+  "standard": 1,
+  "modified": "2026-12-28 12:00:00.000000",
+  "doctype": "Sidebar",
+  "items": [
+    {
+      "label": "Pitch Studio",
+      "type": "Section Break",
+      "collapsible": 1,
+      "indent": 1
+    },
+    {
+      "label": "Business Plan",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Business Plan",
+      "child": 1
+    },
+    {
+      "label": "Business Pitch Deck",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Business Pitch Deck",
+      "child": 1
+    },
+    {
+      "label": "Business Elevator Pitch",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Business Elevator Pitch",
+      "child": 1
+    },
+    {
+      "label": "Business Pitch Script",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Business Pitch Script",
+      "child": 1
+    },
+    {
+      "label": "Business Pitch Rehearsal",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Business Pitch Rehearsal",
+      "child": 1
+    },
+    {
+      "label": "Settings",
+      "type": "Section Break",
+      "collapsible": 1,
+      "indent": 1
+    },
+    {
+      "label": "AI Configuration",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Business Plans AI Settings",
+      "child": 1
+    },
+    {
+      "label": "AI Provider Connection",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "AI Provider Connection",
+      "child": 1
+    },
+    {
+      "label": "AI Prompt Template",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "AI Prompt Template",
+      "child": 1
+    },
+    {
+      "label": "AI Usage Log",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "AI Usage Log",
+      "child": 1
+    }
+  ],
+  "app": "business_plans"
+}

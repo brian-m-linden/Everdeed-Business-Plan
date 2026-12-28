@@ -1,0 +1,170 @@
+{
+  "doctype": "DocType",
+  "name": "Business Elevator Pitch",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "pitch_title",
+      "label": "Pitch title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "business_plan",
+      "label": "Business Plan",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "in_list_view": 1,
+      "options": "Business Plan"
+    },
+    {
+      "fieldname": "audience",
+      "label": "Audience",
+      "fieldtype": "Select",
+      "options": "Investor\nLender\nStrategic partner\nCustomer\nInternal management",
+      "default": "Investor"
+    },
+    {
+      "fieldname": "objective",
+      "label": "Objective",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "tone",
+      "label": "Tone",
+      "fieldtype": "Data",
+      "default": "Conversational"
+    },
+    {
+      "fieldname": "knowledge",
+      "label": "Knowledge",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "next_action",
+      "label": "Next Action",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "duration_seconds",
+      "label": "Duration Seconds",
+      "fieldtype": "Int",
+      "description": "Elevator presets 10, 30, 60, 90 or enter a custom duration.",
+      "default": "30"
+    },
+    {
+      "fieldname": "extra_instructions",
+      "label": "Extra Instructions",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "selected_context",
+      "label": "Selected Context",
+      "fieldtype": "Small Text",
+      "description": "Use Choose plan context. Your preferences, extra instructions, current slide or rehearsal dialogue are also sent when relevant.",
+      "default": "business_name, executive_summary"
+    },
+    {
+      "fieldname": "content_section",
+      "label": "Content Section",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "option_1",
+      "label": "Option 1",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "option_2",
+      "label": "Option 2",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "option_3",
+      "label": "Option 3",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "preferred",
+      "label": "Preferred",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Option 1\nOption 2\nOption 3",
+      "default": "Option 1"
+    },
+    {
+      "fieldname": "comparison",
+      "label": "Comparison",
+      "fieldtype": "HTML"
+    },
+    {
+      "fieldname": "reviewed",
+      "label": "Reviewed",
+      "fieldtype": "Check",
+      "description": "I verified the content and figures for publication."
+    },
+    {
+      "fieldname": "source_revision",
+      "label": "Source Revision",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "forecast_revision",
+      "label": "Forecast Revision",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "generation_history",
+      "label": "Generation History",
+      "fieldtype": "Long Text",
+      "read_only": 1,
+      "collapsible": 0
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "if_owner": 1
+    },
+    {
+      "role": "Pitch Author",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "if_owner": 1
+    }
+  ],
+  "autoname": "hash",
+  "track_changes": 1,
+  "title_field": "pitch_title",
+  "field_order": [
+    "pitch_title",
+    "business_plan",
+    "audience",
+    "objective",
+    "tone",
+    "knowledge",
+    "next_action",
+    "duration_seconds",
+    "extra_instructions",
+    "selected_context",
+    "content_section",
+    "option_1",
+    "option_2",
+    "option_3",
+    "preferred",
+    "comparison",
+    "reviewed",
+    "source_revision",
+    "forecast_revision",
+    "generation_history"
+  ]
+}

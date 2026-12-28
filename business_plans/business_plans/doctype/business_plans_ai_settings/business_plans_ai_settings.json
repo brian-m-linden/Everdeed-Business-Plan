@@ -1,0 +1,67 @@
+{
+  "doctype": "DocType",
+  "name": "Business Plans AI Settings",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "configuration_mode",
+      "label": "Configuration Mode",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "deployment_status",
+      "label": "Deployment Status",
+      "fieldtype": "Long Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "enabled",
+      "label": "Enabled",
+      "fieldtype": "Check"
+    },
+    {
+      "fieldname": "default_provider",
+      "label": "Default Provider",
+      "fieldtype": "Link",
+      "options": "AI Provider Connection"
+    },
+    {
+      "fieldname": "feature_routes",
+      "label": "Feature Routes",
+      "fieldtype": "Code",
+      "description": "JSON by feature, e.g. {\"Deck\":{\"provider\":\"primary\",\"model\":\"model-id\"}}"
+    },
+    {
+      "fieldname": "timeout_seconds",
+      "label": "Timeout Seconds",
+      "fieldtype": "Int",
+      "default": "60"
+    },
+    {
+      "fieldname": "max_tokens",
+      "label": "Max Tokens",
+      "fieldtype": "Int",
+      "default": "4096"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0
+    }
+  ],
+  "issingle": 1,
+  "field_order": [
+    "configuration_mode",
+    "deployment_status",
+    "enabled",
+    "default_provider",
+    "feature_routes",
+    "timeout_seconds",
+    "max_tokens"
+  ]
+}

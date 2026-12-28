@@ -12,13 +12,13 @@ Use LivePlan as a reference for coverage. The following links describe the refer
 
 | Reference capability | First usable release | Broader target |
 |---|---|---|
-| [Plan builder](https://www.liveplan.com/features/business-plan-builder) | Guided outline, one-page summary, printed plan | Sector templates, reusable content, branded pitch deck |
+| [Plan builder](https://www.liveplan.com/features/business-plan-builder) | Guided outline, one-page summary, printed plan | Sector templates and reusable content |
 | [Forecasts and scenarios](https://www.liveplan.com/features/financial-forecasts-and-scenarios) | Linked financial statements, budget, rolling forecast, alternative scenarios | More revenue models, sensitivity analysis and break-even tools |
 | [Cash planning](https://www.liveplan.com/features/cash-flow-forecast) | Payment timing, monthly cash needs and shortfall warnings | Weekly 13-week cash view |
 | [Performance dashboard](https://www.liveplan.com/features/performance-dashboard) | Manual and CSV actuals, variance analysis, KPI trends, recurring reviews | Forecast accuracy history and custom dashboards |
 | [Research, validation and funding](https://www.liveplan.com/features) | Evidence, assumptions, funding request and use of funds | Structured idea tests, benchmark comparisons and lender review checklist |
 
-No other Frappe app, accounting connection or external data subscription is required. Defer cross-app mapping and synchronization. Use local business records, Frappe users and permissions, and app-owned planning data. AI assistance and commercial market data remain optional future decisions.
+No other Frappe app, accounting connection or external data subscription is required. Defer cross-app mapping and synchronization. Use local business records, Frappe users and permissions, and app-owned planning data. Pitch Studio includes optional AI assistance. Commercial market data remains a future decision.
 
 ## First usable release
 
@@ -70,3 +70,13 @@ No other Frappe app, accounting connection or external data subscription is requ
 Build one complete monthly cycle first using manual amounts, a saved budget, a forecast, actuals, variance review, an assigned action and a revised forecast. Then complete the financial drivers, scenarios, guided writing, imports, permissions and publishing required for the first release. Test permissions before any multi-user pilot.
 
 The proposed defaults still need product review. The most consequential choices are whether weekly cash planning belongs in the first release, whether individual salary lines need separate visibility, and whether budget approval requires a second person. Until resolved, use monthly cash, aggregate staffing costs and owner approval.
+
+## Pitch Studio requirements
+
+The [Pitch Studio guide](pitch-studio.md) defines the configuration and data contract. Pitch authoring is available independently of the future forecast engine.
+
+- **PS01** Authors can build or generate a branded 14-section investor, lender, partner, customer or management deck. Individual revisions preserve other slides. Review and source currency gate presentation and editable PowerPoint or PDF export.
+- **PS02** Generate and compare three introductions for a selected audience and duration. Show estimated speaking time and let the author edit and choose a preferred version.
+- **PS03** Provide eight informal settings, two-person dialogue, objections, alternatives and coaching. Support private, adaptive text rehearsal with repeatable scenarios and feedback.
+- **PS04** Administrators control prompt versions and provider routing. Local, one-time provisioned and deployment-managed sites must work independently. Never fall back to another provider on failure.
+- **PS05** Generation uses selected plan fields and records revisions. Show stale sources, validate response structure and numeric evidence, and require human verification. AI failure must preserve saved work.
