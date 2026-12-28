@@ -4,10 +4,10 @@ Frappe Desk app for business planning, monthly forecasting, weekly cash manageme
 
 ## Install
 
-From a Bench on this machine, replace SITE with a development site name.
+From your Bench, replace SITE with the target site name.
 
 ```sh
-bench get-app file:///home/brianlinden/newLibraries/business_plans
+bench get-app https://github.com/brian-m-linden/Everdeed-Business-Plan.git
 bench --site SITE install-app business_plans
 bench --site SITE migrate
 ```
