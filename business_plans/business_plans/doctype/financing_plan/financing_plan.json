@@ -1,0 +1,30 @@
+{
+  "doctype": "DocType",
+  "name": "Financing Plan",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "item_label",
+      "label": "Item Label",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "period_key",
+      "label": "Period Key",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "payload",
+      "label": "Payload",
+      "fieldtype": "Long Text"
+    }
+  ],
+  "permissions": [],
+  "istable": 1,
+  "editable_grid": 1,
+  "field_order": [
+    "item_label",
+    "period_key",
+    "payload"
+  ]
+}

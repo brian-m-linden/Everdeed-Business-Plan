@@ -3,7 +3,7 @@
   "title": "Business Plans",
   "module": "Business Plans",
   "standard": 1,
-  "modified": "2026-12-28 12:00:00.000000",
+  "modified": "2026-12-28 16:54:00.000000",
   "doctype": "Workspace",
   "label": "Business Plans",
   "public": 1,
@@ -12,7 +12,13 @@
     {
       "label": "Pitch Studio",
       "type": "Card Break",
-      "link_count": 5
+      "link_count": 6
+    },
+    {
+      "label": "Planning Desk",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Planning Desk"
     },
     {
       "label": "Business Plan",

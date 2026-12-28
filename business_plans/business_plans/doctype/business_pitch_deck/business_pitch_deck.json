@@ -118,6 +118,24 @@
       "fieldtype": "Long Text",
       "read_only": 1,
       "collapsible": 0
+    },
+    {
+      "fieldname": "finance_revision",
+      "label": "Finance Revision",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "finance_period",
+      "label": "Finance Period",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "finance_metric",
+      "label": "Finance Metric",
+      "fieldtype": "Data",
+      "read_only": 1
     }
   ],
   "permissions": [
@@ -160,6 +178,9 @@
     "reviewed",
     "source_revision",
     "forecast_revision",
-    "generation_history"
+    "generation_history",
+    "finance_revision",
+    "finance_period",
+    "finance_metric"
   ]
 }

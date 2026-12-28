@@ -1,6 +1,6 @@
 # Business Plans
 
-Frappe Desk app for business plan writing, editable presentations, elevator pitches, conversational scripts and private text rehearsal. Manual authoring, charts and exports work with AI disabled.
+Frappe Desk app for business planning, monthly forecasting, weekly cash management, budgets, reviews and Pitch Studio. Manual authoring, charts and exports work with AI disabled.
 
 ## Install
 
@@ -16,5 +16,6 @@ For an existing installation, update the app checkout, install its new Python de
 
 Assign **Pitch Author** to authors. Open a saved **Business Plan** and choose **Pitch Studio**. Administrators can configure AI under **Business Plans → Settings → AI Configuration**. AI is off by default.
 
+- [Planning Desk, forecasting and upgrade guide](docs/planning.md)
 - [Pitch Studio guide and deployment contract](docs/pitch-studio.md)
 - [Product requirements and longer-term financial planning roadmap](docs/requirements.md)

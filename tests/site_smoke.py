@@ -30,7 +30,7 @@ def generate(doc, result, slide=None):
 
 
 assert api.configuration()["mode"] == "local"
-assert frappe.db.count(config.TEMPLATE) == 6
+assert frappe.db.count(config.TEMPLATE) == 14
 key = "dummy-key"
 p = insert(
     config.CONNECTION,

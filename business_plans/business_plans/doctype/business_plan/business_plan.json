@@ -17,7 +17,10 @@
     "financial_projections",
     "funding_needs",
     "milestones_and_risks",
-    "figures"
+    "figures",
+    "plan_sections",
+    "library_source",
+    "pitch_guidance"
   ],
   "fields": [
     {
@@ -88,6 +91,23 @@
       "label": "Figures",
       "fieldtype": "Table",
       "options": "Pitch Financial Figure"
+    },
+    {
+      "fieldname": "plan_sections",
+      "label": "Plan Sections",
+      "fieldtype": "Table",
+      "options": "Plan Section"
+    },
+    {
+      "fieldname": "library_source",
+      "label": "Library Source",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "pitch_guidance",
+      "label": "Pitch Guidance",
+      "fieldtype": "Small Text"
     }
   ],
   "permissions": [

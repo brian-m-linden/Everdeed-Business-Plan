@@ -1,0 +1,3 @@
+Adapted from OpenVariance 5949a29eae39db1823c49818b8195f4d48111b0e (MIT, Carson Jones), src/openvariance/forecast.py and variance comparison conventions. Replaced percentage-only forecasting with scheduled movements, explicit credit, actuals and fiscal aggregation.
+Adapted from Zulip Finbot dcb6bfe54a674f4ff98370677a648b6cc1706e16 (Apache 2.0), money.py PeriodicCost, SemiMonthlyCost and DelayedCost. Changed to anchored calendar dates, decimal amounts, configurable payroll burdens and dated event output. No historical tax tables.
+Prophet 1.6.0 is separately installed in the prediction runtime, not vendored.

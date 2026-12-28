@@ -148,7 +148,7 @@ def download(name, kind):
     if (
         not deck.reviewed
         or not deck.slides
-        or revisions(plan) != (deck.source_revision, deck.forecast_revision)
+        or revisions(plan, deck) != (deck.source_revision, deck.forecast_revision)
     ):
         frappe.throw("Refresh sources and review the saved deck before export")
     if kind not in ("pdf", "pptx"):

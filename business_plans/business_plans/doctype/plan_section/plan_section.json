@@ -1,0 +1,32 @@
+{
+  "doctype": "DocType",
+  "name": "Plan Section",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "heading",
+      "label": "Heading",
+      "fieldtype": "Data",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "guidance",
+      "label": "Guidance",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "narrative",
+      "label": "Narrative",
+      "fieldtype": "Long Text",
+      "in_list_view": 1
+    }
+  ],
+  "permissions": [],
+  "istable": 1,
+  "editable_grid": 1,
+  "field_order": [
+    "heading",
+    "guidance",
+    "narrative"
+  ]
+}

@@ -7,7 +7,7 @@ Save a Business Plan. Under **Pitch Studio**, choose a deck, elevator pitch, scr
 **Choose plan context** selects plan fields for AI. Initially only the business name and executive summary are selected. The server intersects the selection with the active template's permitted fields. Preferences and author instructions also travel with the request, along with the chosen slide and notes during revision or the conversation during rehearsal. Remove sensitive information from selected content before sending. Provider retention and access policies apply.
 
 - **Deck** — Add the outline or create rows manually. Drag rows to reorder. Edit titles, body copy and speaker notes. Set brand text and a dark accent colour. Generate draft offers a replacement for the entire deck. Revise slide replaces that slide's text and notes while keeping its chart. Preview suggestions expire after 15 minutes and cannot be applied after the plan or draft changes.
-- **Charts** — Enter amounts in the plan's Figures table in display order. Use one row per metric, period and actual or forecast classification. Set Chart Metric on a slide to the exact metric name. Each chart supports one currency and up to eight rows. These are manually supplied amounts. The full financial model remains on the roadmap.
+- **Charts** — Enter amounts in the plan's Figures table in display order. Use one row per metric, period and actual or forecast classification. Set Chart Metric on a slide to the exact metric name. Each chart supports one currency and up to eight rows. These are manually supplied amounts. Use Add forecast chart to link a published Planning Desk revision instead.
 - **Review** — Save edits first, then check Reviewed and save again. Review resets after content changes. Present and export become available on a reviewed, current deck. The PPTX contains editable charts and private speaker notes. Check notes before sharing. The PDF omits notes. Split long slides before export. Use at most 52 title characters, 48 brand characters and ten body lines. PDF rendering uses DejaVu Sans when installed and Helvetica otherwise.
 - **Elevator pitch** — Choose a preset duration or enter seconds. Compare the three editable options and select a favourite. Speaking time assumes 140 words per minute.
 - **Script** — Select a setting and audience. Add tone, knowledge, objective, desired next action and extra guidance. Edit the resulting conversation, alternatives and coaching.
@@ -31,7 +31,7 @@ Open **Business Plans AI Settings** to enable AI and choose the default connecti
 
 Use HTTPS for remote connections. Restrict network egress to trusted providers and explicitly approved internal servers. For AnythingLLM use separate tenant workspaces and avoid unrelated documents. Provider model lists and structured output quality vary. The app requires plain JSON conforming to the template and rejects malformed responses without switching providers.
 
-**AI Prompt Template** holds six seeded prompts. Edit the instructions and permitted context, deactivate a feature or restore its default. Saving creates a new revision. The output shape and safety rules are enforced by the app.
+**AI Prompt Template** holds six pitch and eight planning prompts. Edit the instructions and permitted context, deactivate a feature or restore its default. Saving creates a new revision. The output shape and safety rules are enforced by the app.
 
 ## Site deployment
 

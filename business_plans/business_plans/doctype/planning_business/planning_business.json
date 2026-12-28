@@ -1,0 +1,56 @@
+{
+  "doctype": "DocType",
+  "name": "Planning Business",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "plan_id",
+      "label": "Plan Id",
+      "fieldtype": "Data",
+      "unique": 1
+    },
+    {
+      "fieldname": "principal",
+      "label": "Principal",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "members",
+      "label": "Members",
+      "fieldtype": "Table",
+      "options": "Planning Member"
+    },
+    {
+      "fieldname": "independent",
+      "label": "Independent",
+      "fieldtype": "Check"
+    },
+    {
+      "fieldname": "active_revision",
+      "label": "Active Revision",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "approved_revision",
+      "label": "Approved Revision",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "profile",
+      "label": "Profile",
+      "fieldtype": "Long Text"
+    }
+  ],
+  "permissions": [],
+  "autoname": "hash",
+  "allow_rename": 0,
+  "field_order": [
+    "plan_id",
+    "principal",
+    "members",
+    "independent",
+    "active_revision",
+    "approved_revision",
+    "profile"
+  ]
+}

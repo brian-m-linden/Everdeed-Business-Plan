@@ -1,0 +1,25 @@
+{
+  "doctype": "DocType",
+  "name": "Planning Settings",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "business_id",
+      "label": "Business Id",
+      "fieldtype": "Data",
+      "unique": 1
+    },
+    {
+      "fieldname": "payload",
+      "label": "Payload",
+      "fieldtype": "Long Text"
+    }
+  ],
+  "permissions": [],
+  "autoname": "hash",
+  "allow_rename": 0,
+  "field_order": [
+    "business_id",
+    "payload"
+  ]
+}

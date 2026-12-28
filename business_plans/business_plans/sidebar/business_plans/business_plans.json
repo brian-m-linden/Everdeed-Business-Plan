@@ -3,7 +3,7 @@
   "title": "Business Plans",
   "module": "Business Plans",
   "standard": 1,
-  "modified": "2026-12-28 12:00:00.000000",
+  "modified": "2026-12-28 16:54:00.000000",
   "doctype": "Sidebar",
   "items": [
     {
@@ -11,6 +11,13 @@
       "type": "Section Break",
       "collapsible": 1,
       "indent": 1
+    },
+    {
+      "label": "Planning Desk",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Planning Desk",
+      "child": 1
     },
     {
       "label": "Business Plan",

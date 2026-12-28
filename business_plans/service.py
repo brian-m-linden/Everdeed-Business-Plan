@@ -3,7 +3,7 @@ import re
 import frappe
 from frappe.utils import strip_html
 from . import config, providers
-from .catalog import INPUTS, OUTLINE, TYPES
+from .catalog import ADVISORS, INPUTS, OUTLINE, TYPES
 from .records import figures, names, revisions, source
 
 RULES = """Return ONLY JSON matching the supplied shape. All fields are plain text unless arrays or objects.
@@ -26,7 +26,17 @@ def pitch(doctype, name, write=True):
 def evidence(doc, plan, template):
     selected = names(doc.selected_context) & names(template.permitted_context)
     return {
-        k: figures(plan) if k == "figures" else strip_html(plan.get(k) or "")
+        k: (
+            json.loads(doc.chart_snapshot)
+            if doc.get("finance_revision")
+            else figures(plan)
+        )
+        if k == "figures"
+        else (
+            [dict(heading=r.heading, text=r.narrative) for r in plan.plan_sections]
+            if k == "plan_sections"
+            else strip_html(plan.get(k) or "")
+        )
         for k in sorted(selected)
     }
 
@@ -128,7 +138,12 @@ def invoke(feature, doc, plan, extra):
             limit,
             timeout,
         )
-        result = checked(text, t.output_structure, feature, ctx)
+        result = checked(
+            text,
+            t.output_structure,
+            feature,
+            dict(ctx, **extra) if feature in ADVISORS else ctx,
+        )
     except (ValueError, providers.ProviderError) as e:
         error = (
             str(e)
@@ -138,7 +153,7 @@ def invoke(feature, doc, plan, extra):
         log(c, feature, error, counts)
         return {"error": error}
     log(c, feature, "Success", counts)
-    rev, forecast = revisions(plan)
+    rev, forecast = revisions(plan, doc)
     return dict(
         result=result,
         meta=dict(
@@ -166,7 +181,7 @@ def record(doc, meta):
 def status(doctype, name):
     doc, plan = pitch(doctype, name, False)
     return dict(
-        stale=revisions(plan) != (doc.source_revision, doc.forecast_revision),
+        stale=revisions(plan, doc) != (doc.source_revision, doc.forecast_revision),
         outline=OUTLINE,
     )
 
@@ -225,7 +240,7 @@ def apply_preview(doctype, name, token):
         frappe.throw("Preview expired or draft changed. Generate again.")
     slide, out = entry[4:]
     result, meta = out["result"], out["meta"]
-    if revisions(plan) != (meta["source_revision"], meta["forecast_revision"]):
+    if revisions(plan, doc) != (meta["source_revision"], meta["forecast_revision"]):
         frappe.throw("Source changed. Generate again.")
     if slide:
         next(x for x in doc.slides if x.name == slide).update(result)

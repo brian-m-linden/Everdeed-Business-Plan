@@ -37,11 +37,22 @@ for site in (first, second, first):
             )
         ).insert()
         t = frappe.get_doc(config.TEMPLATE, "Script")
+        tenant_business = frappe.db.get_value(
+            "Planning Business", {"plan_id": doc.name}, "name"
+        )
+        assert tenant_business
+        from business_plans import planning
+
+        private_rev = planning.record(
+            planning.REV, planning.access(tenant_business), "Isolation", {"site": token}
+        ).name
         t.instructions = token
         t.save()
         frappe.db.commit()
     elif site == second:
         assert frappe.cache.get_value(token) is None
+        assert not frappe.db.exists("Planning Business", tenant_business)
+        assert not frappe.db.exists("Forecast Revision", private_rev)
         assert not frappe.db.exists(config.CONNECTION, token)
         assert not frappe.db.exists("Business Plan", dict(plan_title=token))
         assert not frappe.db.exists("Business Pitch Rehearsal", dict(pitch_title=token))
@@ -49,6 +60,7 @@ for site in (first, second, first):
     else:
         assert frappe.cache.get_value(token) == "first-site"
         frappe.cache.delete_value(token)
+        frappe.delete_doc("Forecast Revision", private_rev)
         for dt in ("Business Pitch Rehearsal", "Business Plan", config.CONNECTION):
             filters = (
                 {"pitch_title": token}

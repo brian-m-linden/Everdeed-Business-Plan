@@ -8,7 +8,7 @@
       "label": "Feature",
       "fieldtype": "Select",
       "reqd": 1,
-      "options": "Deck\nSlide\nElevator\nScript\nRehearsal\nEvaluation",
+      "options": "Deck\nSlide\nElevator\nScript\nRehearsal\nEvaluation\nInterview\nDraft section\nAssumptions\nVariance\nLiquidity\nScenarios\nMonthly summary\nStrategy",
       "default": "Deck"
     },
     {

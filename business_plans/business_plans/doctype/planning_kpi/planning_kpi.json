@@ -1,0 +1,50 @@
+{
+  "doctype": "DocType",
+  "name": "Planning KPI",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "business_id",
+      "label": "Business Id",
+      "fieldtype": "Data",
+      "search_index": 1
+    },
+    {
+      "fieldname": "record_key",
+      "label": "Record Key",
+      "fieldtype": "Data",
+      "search_index": 1
+    },
+    {
+      "fieldname": "payload",
+      "label": "Payload",
+      "fieldtype": "Long Text"
+    },
+    {
+      "fieldname": "author_id",
+      "label": "Author Id",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "stage",
+      "label": "Stage",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "reference_id",
+      "label": "Reference Id",
+      "fieldtype": "Data"
+    }
+  ],
+  "permissions": [],
+  "autoname": "hash",
+  "allow_rename": 0,
+  "field_order": [
+    "business_id",
+    "record_key",
+    "payload",
+    "author_id",
+    "stage",
+    "reference_id"
+  ]
+}

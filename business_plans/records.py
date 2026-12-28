@@ -25,7 +25,16 @@ def figures(plan):
     ]
 
 
-def revisions(plan):
+def revisions(plan, doc=None):
+    if doc and doc.get("finance_revision"):
+        b = frappe.db.get_value(
+            "Planning Business",
+            {"plan_id": plan.name},
+            ["active_revision", "approved_revision"],
+        )
+        return str(plan.modified), hashlib.sha256(
+            str((doc.finance_revision, b)).encode()
+        ).hexdigest()
     data = json.dumps([plan.financial_projections, figures(plan)], sort_keys=True)
     return str(plan.modified), hashlib.sha256(data.encode()).hexdigest()
 
@@ -99,6 +108,9 @@ class Pitch(Document):
         ):
             frappe.throw("Check pitch duration")
         for key in (
+            "finance_revision",
+            "finance_metric",
+            "finance_period",
             "source_revision",
             "forecast_revision",
             "generation_history",
@@ -110,9 +122,20 @@ class Pitch(Document):
             if self.meta.has_field(key) and not self.flags.internal:
                 self.set(key, old.get(key) if old else None)
         if not old or self.flags.refresh_source:
-            self.source_revision, self.forecast_revision = revisions(plan)
+            self.source_revision, self.forecast_revision = revisions(plan, self)
             if self.doctype == "Business Pitch Deck":
-                self.chart_snapshot = json.dumps(figures(plan))
+                rows = figures(plan)
+                if self.finance_revision:
+                    from .planning import deck_rows, REV
+
+                    rows = [
+                        r for r in rows if r["metric"] != self.finance_metric
+                    ] + deck_rows(
+                        frappe.get_doc(REV, self.finance_revision),
+                        self.finance_metric,
+                        self.finance_period,
+                    )
+                self.chart_snapshot = json.dumps(rows)
             self.reviewed = 0
         if self.doctype == "Business Pitch Deck":
             if not re.fullmatch("#[0-9a-fA-F]{6}", self.accent or ""):

@@ -7,8 +7,8 @@ app_description = (
 app_email = ""
 app_license = ""
 
-after_install = "business_plans.config.setup"
-after_migrate = "business_plans.config.setup"
+after_install = "business_plans.planning.setup"
+after_migrate = "business_plans.planning.setup"
 doctype_js = {
     name: "public/js/studio.js"
     for name in (
@@ -33,3 +33,4 @@ has_permission = {
         "Business Pitch Rehearsal",
     )
 }
+doctype_js["Planning Desk"] = "public/js/planning.js"

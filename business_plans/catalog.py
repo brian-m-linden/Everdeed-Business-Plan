@@ -91,3 +91,18 @@ TYPES = {
     "Business Pitch Script": "Script",
     "Business Pitch Rehearsal": "Rehearsal",
 }
+
+ADVISORS = {
+    "Interview": "Ask focused questions about missing customers, operations and costs. Explain why each answer matters.",
+    "Draft section": "Draft the requested plan section using only the evidence. Mark gaps explicitly.",
+    "Assumptions": "Review the submitted assumptions for consistency and identify risks. Suggest changes for the owner to consider.",
+    "Variance": "Explain the supplied variances. Distinguish observations from possible causes.",
+    "Liquidity": "Discuss the saved funding gaps, their timing and options for addressing them.",
+    "Scenarios": "Compare the supplied scenario results and tradeoffs.",
+    "Monthly summary": "Write a management summary of the closed month's results, decisions and follow-up.",
+    "Strategy": "Review progress on strategic goals and suggest questions for the next quarterly review.",
+}
+PROMPTS.update(
+    {name: (prompt, '{"advice":"..."}') for name, prompt in ADVISORS.items()}
+)
+CONTEXT.append("plan_sections")

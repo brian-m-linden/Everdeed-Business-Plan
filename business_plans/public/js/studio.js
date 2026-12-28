@@ -141,6 +141,7 @@
         .split(",")
         .map((x) => x.trim());
       const fields = [
+        "plan_sections",
         "business_name",
         "executive_summary",
         "products_and_services",
@@ -210,6 +211,59 @@
     };
     if (type !== types[3]) button("Generate draft", () => generate());
     if (type === types[0]) {
+      button("Add forecast chart", async () => {
+        clean(frm);
+        const finance = async (method, args) =>
+          (
+            await frappe.call({
+              method: "business_plans.planning." + method,
+              args,
+              freeze: true,
+            })
+          ).message;
+        const options = await finance("available_charts", { name: doc.name });
+        if (!options.items.length)
+          return frappe.msgprint("Publish a revision in Planning Desk first.");
+        frappe.prompt(
+          [
+            {
+              fieldname: "revision",
+              label: "Published forecast",
+              fieldtype: "Select",
+              reqd: 1,
+              options: options.items
+                .map((r) => r.id + " · " + r.label)
+                .join("\n"),
+            },
+            {
+              fieldname: "metric",
+              label: "Metric",
+              fieldtype: "Select",
+              reqd: 1,
+              options:
+                "revenue\nnet_income\ngross_profit\ncash\noperating_profit\ngap\ndebt\nexpenses",
+            },
+            {
+              fieldname: "period",
+              label: "First month (up to eight months)",
+              fieldtype: "Data",
+              default: options.items[0].first,
+              reqd: 1,
+            },
+          ],
+          async (v) => {
+            await finance("connect_deck", {
+              business_id: options.business_id,
+              name: doc.name,
+              modified: doc.modified,
+              ...v,
+              revision: v.revision.split(" · ")[0],
+            });
+            frm.reload_doc();
+          },
+          "Use approved figures",
+        );
+      });
       if (!doc.slides?.length)
         button("Add outline", () => {
           info.outline.forEach((title) => frm.add_child("slides", { title }));

@@ -1,0 +1,79 @@
+# Planning Desk · v0.3
+
+## Installation and upgrade
+
+Use a backup and staging site for upgrades. This app runs without ERPNext. The tested Bench image contains Frappe 17.0.0-dev. Update the app checkout and install its Python dependencies in the Bench environment. Migrate each site, clear its cache and restart web and background processes. From the Bench root, for an existing site named SITE, run
+
+```sh
+env/bin/python -m pip install -e apps/business_plans
+bench --site SITE migrate
+bench --site SITE clear-cache
+```
+
+On a Bench managed by uv, substitute `uv pip install --python env/bin/python -e apps/business_plans` for the pip command. Do not delete an installed app's existing tables during upgrades. Roll back by restoring the matching site backup and app version together.
+
+Site migration adds a planning business owned by each existing plan's author. Choose **Configure existing plan** in Planning Desk to initialize its finances. Existing text, manually entered figures, presentations and chart snapshots stay in place. Use **Actuals → Map legacy figures** to explicitly map individual amounts to flows and periods. Never import a past projection as an actual result. Currency must match.
+
+### Prophet worker
+
+Provision a separate Python 3.12 environment accessible to the long-queue worker. The following example uses uv on the worker host. Use an absolute path appropriate for your installation and deploy the same files on every worker.
+
+```sh
+uv venv --python 3.12 /opt/business-plans-prophet
+uv pip install --python /opt/business-plans-prophet/bin/python -r apps/business_plans/business_plans_finance/predict-requirements.txt
+bench --site SITE set-config business_plans_prophet_python /opt/business-plans-prophet/bin/python
+bench worker --queue long
+```
+
+If the supervisor already runs the long queue, restart it instead of starting another worker. Keep that executable under deployment control. The worker rechecks site membership and revision identity before storing output. Prediction uses monthly values locally. No external AI credentials are required.
+
+## First plan
+
+1. Give creators the **Pitch Author** role. Give additional team members **Planning User** and assign their business roles in **Team**. These assignments are separate so a site user gains no financial access from the Desk role alone.
+2. Search Desk for **Planning Desk**. Choose **New plan**. Select startup or established, a framework, industry and jurisdiction. For an established business use the first month of your historical series. Select CAD, USD, GBP, EUR, JPY or KWD and the first month of your fiscal year. No exchange conversion is applied.
+3. Review the template and optional illustrative figures. Copying a business you own inherits its current model and calendar. The new copy has independent records, membership, periods and budgets.
+4. Use **Open business plan** to edit the sections. The library contains blank Traditional and Lean frameworks and three historical [SBA examples](https://www.sba.gov/document/support-sample-business-plans/). Financial scenarios are original examples and should be replaced with the owner's estimates. See the [source manifest](../business_plans_library/sources.txt). No Canadian template content ships with this version.
+5. Use **Drivers** to edit a line, add a driver or override monthly totals. Blank cells use calculated values. The grey figures and drill-down show the last saved calculation. Save a revision to recalculate before changing business or leaving. Use **Opening & rates** for opening balances, reserve, credit limit, annual loan and credit rates, tax estimate, settlement defaults and forward horizon.
+6. **Scenarios** compares the most recent results for each name. Optimistic and pessimistic examples adjust unit prices by +15% and −15%. Select a saved revision to inspect it or use it as the starting point for a named alternative. Promoting applies its assumptions to current closed history. Publishing makes the selected revision visible to readers and eligible for Pitch Studio.
+7. From the plan, create a deck, save it and select **Add forecast chart**. Select a published revision, metric and starting month. The linked financial series spans up to eight months. Selecting another series replaces that link. Legacy manual series remain available. Recheck the draft after source changes. To use newer figures explicitly select the new published revision. Review and save before presenting or exporting.
+
+## Calculation conventions
+
+The [finance package](../business_plans_finance/__init__.py) adapts the OpenVariance statement model and Finbot schedules. [Attribution and versions](../business_plans_finance/NOTICE.txt) accompany the code. All forecasts use one authoritative decimal ledger. Monetary postings round half up to the currency precision. Rates use percentages, growth is per month and seasonal factors run January to December. Quantities multiply prices, hourly rates or subscription prices. Salary is annual per employee. Hourly personnel hours are per pay event. Benefits and employer costs are a combined percentage. Biweekly and weekly schedules follow the starting date, including extra pay dates. Semimonthly defaults to the 15th and month end. Annual recurrence uses the start month.
+
+Use positive amounts and choose the appropriate flow. Direct costs are expensed immediately. Inventory purchases increase stock and consumption releases stock to cost of sales. Enter explicit loan and facility draws and repayments. Interest uses opening debt times annual rate divided by twelve. Borrowing never happens automatically. Asset purchases depreciate straight-line from the acquisition month with a final rounding adjustment. Disposal proceeds and remaining book value affect pretax income. Record depreciation on opening assets separately. Estimated tax applies to positive monthly pretax income with configurable payment timing. This is management planning, with no statutory payroll, tax filing or foreign exchange calculation.
+
+Opening assets must equal liabilities plus equity. Default opening receivables and payables settle at plan start unless dated. Weekly cash uses the same dated events as the monthly model, rebased to today within the forecast horizon or to the first open period otherwise. Calendar summaries sum flows and take closing balances. Fiscal year labels use the starting year. Break-even sales use the period's gross margin and fixed operating costs. Runway uses the current month's operating cash burn. Working-capital days use 30-day approximations.
+
+## Close and review
+
+Freeze the annual budget by entering the first fiscal month of a complete, open 12-month window. Each budget retains its own figures. The owner can approve directly or require a distinct approver. Pending approvals are tied to the working revision. Reject and resubmit superseded requests.
+
+Enter monthly actuals manually or upload a CSV with simple headers. Map source headings to flow names. This example uses the four mandatory columns alongside the period.
+
+```csv
+period,revenue,direct,payroll,expenses
+2025-01,4000,0,0,3000
+2025-02,5200,100,1000,2000
+```
+
+Use explicit zeros. Blank mapped amounts and duplicate periods are rejected. Omitted optional flows make no postings, while interest, depreciation and tax estimates continue to be calculated unless their actuals are supplied. Actuals are monthly totals. The first driver of each type supplies timing defaults. Actual payment dates inferred from monthly data are estimates. The preview marks duplicates and replacements. Closed rows cannot be replaced until reopened.
+
+Close months in sequence. The comparison retains the budget, the working forecast immediately before close and prior-year data where available. Percentage variance uses the absolute comparison as denominator. A missing comparison or zero denominator has no percentage. The display highlights variances of at least 10%. To correct history reopen from the latest period backwards with a reason, replace inputs, then close in order. Previous reviews remain available. **Reviews** records decisions, due dates and follow-up for weekly, monthly, quarterly and annual work. Readers receive the latest published results only.
+
+**Prediction** requires 12 contiguous closed months and enables annual seasonality at 24. Prophet fits the historical training prefix for the backtest and refits all closed months for the forward prediction. Compare mean absolute error and bias with the baseline. The lower and upper estimates describe an 80% model interval. Accepting creates a revision with total revenue predictions, caps negatives at zero and applies the first revenue driver's collection terms. **Return to revenue drivers** removes these overrides on the next save.
+
+**AI advisor** is optional. Only the business owner can send selected narrative fields and opt into sharing financial summaries. The assumptions review includes individual driver lines when enabled. Advice has no write path to the model. Enter changes explicitly and save to recalculate.
+
+## Verification
+
+On disposable sites only, run the Pitch Studio checks in [the existing guide](pitch-studio.md) plus the following from the Bench root. The tests use sites named studio.local and second.local. Configure the isolated interpreter as shown above.
+
+```sh
+export PROPHET_PYTHON=/opt/business-plans-prophet/bin/python
+env/bin/python -m unittest discover -s apps/business_plans/tests -p 'test_*.py'
+node apps/business_plans/tests/desk.cjs
+cd sites
+../env/bin/python < ../apps/business_plans/tests/site_finance.py
+../env/bin/python < ../apps/business_plans/tests/site_prediction.py
+```

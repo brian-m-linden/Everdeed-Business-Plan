@@ -1,0 +1,92 @@
+{
+  "doctype": "DocType",
+  "name": "Financial Forecast",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "business_id",
+      "label": "Business Id",
+      "fieldtype": "Data",
+      "search_index": 1
+    },
+    {
+      "fieldname": "record_key",
+      "label": "Record Key",
+      "fieldtype": "Data",
+      "search_index": 1
+    },
+    {
+      "fieldname": "payload",
+      "label": "Payload",
+      "fieldtype": "Long Text"
+    },
+    {
+      "fieldname": "author_id",
+      "label": "Author Id",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "stage",
+      "label": "Stage",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "reference_id",
+      "label": "Reference Id",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "rows_financial_assumption",
+      "label": "Rows Financial Assumption",
+      "fieldtype": "Table",
+      "options": "Financial Assumption"
+    },
+    {
+      "fieldname": "rows_revenue_stream",
+      "label": "Rows Revenue Stream",
+      "fieldtype": "Table",
+      "options": "Revenue Stream"
+    },
+    {
+      "fieldname": "rows_expense_schedule",
+      "label": "Rows Expense Schedule",
+      "fieldtype": "Table",
+      "options": "Expense Schedule"
+    },
+    {
+      "fieldname": "rows_personnel_plan",
+      "label": "Rows Personnel Plan",
+      "fieldtype": "Table",
+      "options": "Personnel Plan"
+    },
+    {
+      "fieldname": "rows_capital_asset_plan",
+      "label": "Rows Capital Asset Plan",
+      "fieldtype": "Table",
+      "options": "Capital Asset Plan"
+    },
+    {
+      "fieldname": "rows_financing_plan",
+      "label": "Rows Financing Plan",
+      "fieldtype": "Table",
+      "options": "Financing Plan"
+    }
+  ],
+  "permissions": [],
+  "autoname": "hash",
+  "allow_rename": 0,
+  "field_order": [
+    "business_id",
+    "record_key",
+    "payload",
+    "author_id",
+    "stage",
+    "reference_id",
+    "rows_financial_assumption",
+    "rows_revenue_stream",
+    "rows_expense_schedule",
+    "rows_personnel_plan",
+    "rows_capital_asset_plan",
+    "rows_financing_plan"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "doctype": "DocType",
+  "name": "Planning Desk",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "workbench",
+      "label": "Workbench",
+      "fieldtype": "HTML"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1
+    },
+    {
+      "role": "Pitch Author",
+      "read": 1
+    },
+    {
+      "role": "Planning User",
+      "read": 1
+    }
+  ],
+  "allow_rename": 0,
+  "field_order": [
+    "workbench"
+  ],
+  "issingle": 1
+}

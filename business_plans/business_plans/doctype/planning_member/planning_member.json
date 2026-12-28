@@ -1,0 +1,25 @@
+{
+  "doctype": "DocType",
+  "name": "Planning Member",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "account",
+      "label": "Account",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "responsibility",
+      "label": "Responsibility",
+      "fieldtype": "Data"
+    }
+  ],
+  "permissions": [],
+  "istable": 1,
+  "editable_grid": 1,
+  "field_order": [
+    "account",
+    "responsibility"
+  ]
+}

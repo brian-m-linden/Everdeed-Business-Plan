@@ -73,10 +73,14 @@ The proposed defaults still need product review. The most consequential choices 
 
 ## Pitch Studio requirements
 
-The [Pitch Studio guide](pitch-studio.md) defines the configuration and data contract. Pitch authoring is available independently of the future forecast engine.
+The [Pitch Studio guide](pitch-studio.md) defines the configuration and data contract. Pitch authoring can use manual figures or a published Planning Desk revision.
 
 - **PS01** Authors can build or generate a branded 14-section investor, lender, partner, customer or management deck. Individual revisions preserve other slides. Review and source currency gate presentation and editable PowerPoint or PDF export.
 - **PS02** Generate and compare three introductions for a selected audience and duration. Show estimated speaking time and let the author edit and choose a preferred version.
 - **PS03** Provide eight informal settings, two-person dialogue, objections, alternatives and coaching. Support private, adaptive text rehearsal with repeatable scenarios and feedback.
 - **PS04** Administrators control prompt versions and provider routing. Local, one-time provisioned and deployment-managed sites must work independently. Never fall back to another provider on failure.
 - **PS05** Generation uses selected plan fields and records revisions. Show stale sources, validate response structure and numeric evidence, and require human verification. AI failure must preserve saved work.
+
+## Financial planning implementation
+
+The [v0.3 Planning Desk guide](planning.md) describes delivered functionality, permissions, conventions, installation and limitations. Requirements above remain the longer-term roadmap. For v0.3, weekly cash is included, staffing is modelled by line, and separation of duties is an owner-controlled option. The library ships only US government examples and original guidance. Cross-application integration remains deferred.
