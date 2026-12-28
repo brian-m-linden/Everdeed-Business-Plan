@@ -12,7 +12,7 @@ bench --site SITE install-app business_plans
 bench --site SITE migrate
 ```
 
-For an existing installation, update the app checkout, install its new Python dependencies into the Bench environment, run the site migration and restart the workers. Test on a backup before upgrading production. The development checks used Frappe 17.0.0-dev.
+For an existing installation, update the app checkout, install its new Python dependencies into the Bench environment, run the site migration and restart the workers. Test on a backup before upgrading production. The app is tested against Frappe 16.1.1.
 
 Assign **Pitch Author** to authors. Open a saved **Business Plan** and choose **Pitch Studio**. Administrators can configure AI under **Business Plans → Settings → AI Configuration**. AI is off by default.
 

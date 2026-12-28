@@ -2,7 +2,7 @@
 
 ## Installation and upgrade
 
-Use a backup and staging site for upgrades. This app runs without ERPNext. The tested Bench image contains Frappe 17.0.0-dev. Update the app checkout and install its Python dependencies in the Bench environment. Migrate each site, clear its cache and restart web and background processes. From the Bench root, for an existing site named SITE, run
+Use a backup and staging site for upgrades. This app runs without ERPNext. The tested Bench image contains Frappe 16.1.1. Update the app checkout and install its Python dependencies in the Bench environment. Migrate each site, clear its cache and restart web and background processes. From the Bench root, for an existing site named SITE, run
 
 ```sh
 env/bin/python -m pip install -e apps/business_plans

@@ -3,7 +3,9 @@ import frappe
 
 frappe.init(site="studio.local")
 frappe.connect()
-if not frappe.db.exists("DocType", "Planning Business"):
+if not frappe.db.exists(
+    "Business Plan", {"plan_title": "Legacy", "business_name": "Original"}
+):
     plan = frappe.get_doc(
         dict(
             doctype="Business Plan",
