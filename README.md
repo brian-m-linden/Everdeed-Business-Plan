@@ -1,10 +1,22 @@
-# Business Plans
+# Everdeed Business Plans
 
-Frappe Desk app for business planning, monthly forecasting, weekly cash management, budgets, reviews and Pitch Studio. When ERPNext is installed, owners can convert selected milestones and actions into ongoing or initiative Projects and Tasks. Manual planning remains available without ERPNext or AI.
+**A business plan should keep working long after the ribbon gets cut.**
+
+Everdeed Business Plans helps owners turn a plan into a living management tool: model the numbers, watch cash, learn from actual results, practise the pitch, and put the next steps to work. It runs in Frappe Desk and stays useful whether or not ERPNext or an AI provider is installed.
+
+## Plan it. Run it. Keep moving.
+
+- **Build a plan you can act on.** Start from Traditional or Lean frameworks and worked SBA examples, then shape the sections around your business.
+- **See the financial story.** Build monthly forecasts, linked financial statements, scenarios and a rolling 13-week cash view. Spot funding gaps without hiding them behind automatic borrowing.
+- **Keep planning as the business changes.** Save forecast revisions, compare budgets with actuals, close months, record decisions and carry learning into the next forecast.
+- **Get ready to talk about it.** Pitch Studio helps create editable decks, elevator pitches and informal practice scripts from the plan. Rehearse conversations and refine your message.
+- **Turn the plan into work.** With ERPNext installed, review plan sections, actions and milestones, then create either an ongoing business Project or a time-bounded initiative with Tasks.
+
+Financial calculations stay deterministic. AI is optional and can help draft or review material without directly changing approved financial figures. ERPNext Project conversion is also optional; selected work becomes a one-time snapshot, ready for assignment and follow-up in ERPNext.
 
 ## Install
 
-From your Bench, replace SITE with the target site name.
+From your Bench, replace `SITE` with the target site name:
 
 ```sh
 bench get-app https://github.com/brian-m-linden/Everdeed-Business-Plan.git
@@ -12,10 +24,14 @@ bench --site SITE install-app business_plans
 bench --site SITE migrate
 ```
 
-For an existing installation, update the app checkout, install its new Python dependencies into the Bench environment, run the site migration and restart the workers. Test on a backup before upgrading production. The app is tested with Frappe 16.1.1 and ERPNext 16.0.0; ERPNext remains optional.
+For an existing installation, update the app checkout, install its Python dependencies into the Bench environment, migrate the site and restart its workers. Test upgrades on a backup first.
 
-Assign **Pitch Author** to authors. Open a saved **Business Plan** and choose **Pitch Studio**. Administrators can configure AI under **Business Plans → Settings → AI Configuration**. AI is off by default.
+Validated with Frappe **16.1.1** and ERPNext **16.0.0**. ERPNext is optional.
 
-- [Planning Desk, forecasting and upgrade guide](docs/planning.md)
-- [Pitch Studio guide and deployment contract](docs/pitch-studio.md)
-- [Product requirements and longer-term financial planning roadmap](docs/requirements.md)
+After installation, assign **Pitch Author** to authors and open a saved **Business Plan** to enter Pitch Studio. Administrators can configure AI under **Business Plans → Settings → AI Configuration**; AI is off by default.
+
+## Learn more
+
+- [Planning Desk, forecasting and ERPNext Project conversion](docs/planning.md)
+- [Pitch Studio and AI deployment guide](docs/pitch-studio.md)
+- [Product requirements and financial planning roadmap](docs/requirements.md)
