@@ -2,7 +2,7 @@
 
 ## Installation and upgrade
 
-Use a backup and staging site for upgrades. This app runs without ERPNext. The tested Bench image contains Frappe 16.1.1. Update the app checkout and install its Python dependencies in the Bench environment. Migrate each site, clear its cache and restart web and background processes. From the Bench root, for an existing site named SITE, run
+Use a backup and staging site for upgrades. This app runs without ERPNext. Validation covered Frappe 16.1.1 both without ERPNext and with ERPNext 16.0.0 installed. Update the app checkout and install its Python dependencies in the Bench environment. Migrate each site, clear its cache and restart web and background processes. From the Bench root, for an existing site named SITE, run
 
 ```sh
 env/bin/python -m pip install -e apps/business_plans
@@ -36,6 +36,12 @@ If the supervisor already runs the long queue, restart it instead of starting an
 5. Use **Drivers** to edit a line, add a driver or override monthly totals. Blank cells use calculated values. The grey figures and drill-down show the last saved calculation. Save a revision to recalculate before changing business or leaving. Use **Opening & rates** for opening balances, reserve, credit limit, annual loan and credit rates, tax estimate, settlement defaults and forward horizon.
 6. **Scenarios** compares the most recent results for each name. Optimistic and pessimistic examples adjust unit prices by +15% and −15%. Select a saved revision to inspect it or use it as the starting point for a named alternative. Promoting applies its assumptions to current closed history. Publishing makes the selected revision visible to readers and eligible for Pitch Studio.
 7. From the plan, create a deck, save it and select **Add forecast chart**. Select a published revision, metric and starting month. The linked financial series spans up to eight months. Selecting another series replaces that link. Legacy manual series remain available. Recheck the draft after source changes. To use newer figures explicitly select the new published revision. Review and save before presenting or exporting.
+
+## ERPNext Project conversion
+
+When ERPNext is installed, a business owner with ERPNext Project and Task create permission can choose **Create ERPNext Project** from the Planning Desk. Choose **Ongoing** for continuing business operations or **Initiative** for a project with a defined start and end date. The dialog proposes one top-level Task for each non-empty plan section, plus open Planning Actions and Business Milestones. Review and select the work to carry over, adjust the Project title and dates, and select a Company when the site requires one. Section narratives remain as their Task descriptions. Business Milestones become milestone Tasks, and existing action and milestone due dates carry over. Copied text is visible under the resulting ERPNext Project and Task permissions.
+
+The conversion is an explicit snapshot. It records the source plan and selected planning items in a private Planning Project Link, prevents a repeated conversion with the same business, mode and title from creating duplicates, and does not overwrite ERPNext work when the plan changes. Assign people and add dependencies in ERPNext after conversion. Financial forecasts and budgets are not copied into Project costing. Sites without ERPNext retain all existing Business Plans functionality and do not show the conversion action.
 
 ## Calculation conventions
 
@@ -77,3 +83,5 @@ cd sites
 ../env/bin/python < ../apps/business_plans/tests/site_finance.py
 ../env/bin/python < ../apps/business_plans/tests/site_prediction.py
 ```
+
+For the optional ERPNext integration, also run `site_optional_erpnext.py` on a Frappe-only site named `plain.local` and `site_erpnext_project.py` on a site named `erp.local` with ERPNext installed. These checks cover both conversion modes, task milestone and due-date mapping, duplicate protection and the no-ERPNext path.

@@ -728,6 +728,118 @@
           .join("")
       );
     }
+    async function convertToErpnextProject() {
+      const options = await api("project_options", { business_id: id });
+      if (!options.available) {
+        frappe.msgprint(__("ERPNext Projects are not available on this site."));
+        return;
+      }
+      if (!options.items.length) {
+        frappe.msgprint(
+          __(
+            "Add an open Planning Action or Business Milestone before creating an ERPNext Project.",
+          ),
+        );
+        return;
+      }
+      const items = options.items;
+      const preview = items
+        .map(
+          (item) =>
+            "<li><strong>" +
+            e(item.title) +
+            "</strong> · " +
+            e(item.doctype) +
+            (item.due ? " · due " + e(item.due) : "") +
+            (item.description ? "<br>" + e(item.description) : "") +
+            "</li>",
+        )
+        .join("");
+      const fields = [
+        {
+          fieldname: "mode",
+          label: __("Project type"),
+          fieldtype: "Select",
+          options: "Ongoing\nInitiative",
+          default: "Ongoing",
+          reqd: 1,
+        },
+        {
+          fieldname: "title",
+          label: __("Project title"),
+          fieldtype: "Data",
+          default: b.name + " — Business Plan",
+          reqd: 1,
+        },
+        {
+          fieldname: "start_date",
+          label: __("Expected start date"),
+          fieldtype: "Date",
+          default: frappe.datetime.get_today(),
+        },
+        {
+          fieldname: "end_date",
+          label: __("Expected end date (required for an initiative)"),
+          fieldtype: "Date",
+          depends_on: "eval:doc.mode == 'Initiative'",
+        },
+        {
+          fieldname: "company",
+          label: options.company_required
+            ? __("ERPNext Company")
+            : __("ERPNext Company (optional)"),
+          fieldtype: "Link",
+          options: "Company",
+          reqd: options.company_required ? 1 : 0,
+        },
+        {
+          fieldname: "source_preview",
+          fieldtype: "HTML",
+          options:
+            "<p>Review the planning items to create as ERPNext Tasks. " +
+            "Their current due dates and notes will be carried over.</p><ul>" +
+            preview +
+            "</ul>",
+        },
+        ...items.map((item, i) => ({
+          fieldname: "source_" + i,
+          label: e(item.title) + " · " + e(item.doctype),
+          fieldtype: "Check",
+          default: 1,
+        })),
+      ];
+      const dialog = new frappe.ui.Dialog({
+        title: __("Create ERPNext Project"),
+        fields,
+        primary_action_label: __("Create Project and Tasks"),
+        primary_action: async (values) => {
+          const selected = items
+            .filter((item, i) => values["source_" + i])
+            .map((item) => item.id);
+          if (!selected.length) {
+            frappe.msgprint(__("Select at least one planning item."));
+            return;
+          }
+          const result = await api("create_erpnext_project", {
+            business_id: id,
+            values: JSON.stringify({
+              ...values,
+              items: selected,
+              active_revision: options.active_revision,
+            }),
+          });
+          dialog.hide();
+          frappe.show_alert({
+            message: result.existing
+              ? __("This plan is already linked to that ERPNext Project.")
+              : __("ERPNext Project and Tasks created."),
+            indicator: "green",
+          });
+          frappe.set_route("Form", "Project", result.project);
+        },
+      });
+      dialog.show();
+    }
     function draw() {
       actions = {};
       const b = cat.businesses.find((x) => x.id === id);
@@ -775,6 +887,13 @@
               pitch_title: b.name,
             }),
           ) +
+          (cat.erpnext_available
+            ? bind(
+                "erpnext_project",
+                "Create ERPNext Project",
+                () => convertToErpnextProject(),
+              )
+            : "") +
           "</div>";
       h +=
         '<div class="bar tabs">' +

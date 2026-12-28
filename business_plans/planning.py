@@ -367,12 +367,31 @@ def catalog():
     )
     return dict(
         can_create=bool(frappe.has_permission("Business Plan", "create")),
+        erpnext_available=(
+            "erpnext" in frappe.get_installed_apps()
+            and bool(frappe.db.exists("DocType", "Project"))
+            and bool(frappe.db.exists("DocType", "Task"))
+        ),
         options=OPTIONS,
         industries=INDUSTRIES,
         businesses=[
             dict(id=r.name, plan=r.plan_id, **json.loads(r.profile)) for r in rows
         ],
     )
+
+
+@frappe.whitelist()
+def project_options(business_id):
+    from . import erpnext_project
+
+    return erpnext_project.options(business_id)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_erpnext_project(business_id, values):
+    from . import erpnext_project
+
+    return erpnext_project.create(business_id, frappe.parse_json(values))
 
 
 def comparison(b, p, row, previous):

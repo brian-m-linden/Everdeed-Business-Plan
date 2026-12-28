@@ -1,6 +1,6 @@
 # Business Plans
 
-Frappe Desk app for business planning, monthly forecasting, weekly cash management, budgets, reviews and Pitch Studio. Manual authoring, charts and exports work with AI disabled.
+Frappe Desk app for business planning, monthly forecasting, weekly cash management, budgets, reviews and Pitch Studio. When ERPNext is installed, owners can convert selected milestones and actions into ongoing or initiative Projects and Tasks. Manual planning remains available without ERPNext or AI.
 
 ## Install
 
@@ -12,7 +12,7 @@ bench --site SITE install-app business_plans
 bench --site SITE migrate
 ```
 
-For an existing installation, update the app checkout, install its new Python dependencies into the Bench environment, run the site migration and restart the workers. Test on a backup before upgrading production. The app is tested against Frappe 16.1.1.
+For an existing installation, update the app checkout, install its new Python dependencies into the Bench environment, run the site migration and restart the workers. Test on a backup before upgrading production. The app is tested with Frappe 16.1.1 and ERPNext 16.0.0; ERPNext remains optional.
 
 Assign **Pitch Author** to authors. Open a saved **Business Plan** and choose **Pitch Studio**. Administrators can configure AI under **Business Plans → Settings → AI Configuration**. AI is off by default.
 
