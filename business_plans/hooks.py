@@ -1,0 +1,6 @@
+app_name = "business_plans"
+app_title = "Business Plans"
+app_publisher = "Brian Linden"
+app_description = "Draft and review business plans in Frappe Desk."
+app_email = ""
+app_license = ""

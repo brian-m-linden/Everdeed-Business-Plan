@@ -1,0 +1,11 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "business_plans"
+version = "0.1.0"
+requires-python = ">=3.10"
+
+[tool.setuptools.package-data]
+business_plans = ["*.txt", "business_plans/doctype/**/*.json"]

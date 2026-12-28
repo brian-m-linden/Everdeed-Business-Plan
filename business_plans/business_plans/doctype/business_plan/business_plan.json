@@ -1,0 +1,96 @@
+{
+  "doctype": "DocType",
+  "name": "Business Plan",
+  "module": "Business Plans",
+  "autoname": "format:BP-{#####}",
+  "title_field": "plan_title",
+  "track_changes": 1,
+  "field_order": [
+    "plan_title",
+    "business_name",
+    "status",
+    "executive_summary",
+    "products_and_services",
+    "target_market_and_competition",
+    "sales_and_marketing",
+    "operations_and_team",
+    "financial_projections",
+    "funding_needs",
+    "milestones_and_risks"
+  ],
+  "fields": [
+    {
+      "label": "Plan Title",
+      "fieldname": "plan_title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "label": "Business Name",
+      "fieldname": "business_name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "label": "Status",
+      "fieldname": "status",
+      "fieldtype": "Select",
+      "options": "Draft\nIn Review\nFinal\nArchived",
+      "default": "Draft",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "label": "Executive Summary",
+      "fieldname": "executive_summary",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "label": "Products and Services",
+      "fieldname": "products_and_services",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "label": "Target Market and Competition",
+      "fieldname": "target_market_and_competition",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "label": "Sales and Marketing",
+      "fieldname": "sales_and_marketing",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "label": "Operations and Team",
+      "fieldname": "operations_and_team",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "label": "Financial Projections",
+      "fieldname": "financial_projections",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "label": "Funding Needs",
+      "fieldname": "funding_needs",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "label": "Milestones and Risks",
+      "fieldname": "milestones_and_risks",
+      "fieldtype": "Text Editor"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "print": 1
+    }
+  ]
+}
