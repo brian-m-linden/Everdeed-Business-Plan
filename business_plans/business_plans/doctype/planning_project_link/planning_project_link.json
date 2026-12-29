@@ -31,6 +31,13 @@
       "reqd": 1
     },
     {
+      "fieldname": "idempotency_key",
+      "label": "Idempotency Key",
+      "fieldtype": "Data",
+      "unique": 1,
+      "read_only": 1
+    },
+    {
       "fieldname": "erpnext_project",
       "label": "ERPNext Project",
       "fieldtype": "Data",
@@ -61,6 +68,7 @@
     "business_plan",
     "mode",
     "title",
+    "idempotency_key",
     "erpnext_project",
     "source_revision",
     "source_items",

@@ -38,6 +38,24 @@
       "read_only": 1
     },
     {
+      "fieldname": "data_residency",
+      "label": "Data Processing Location",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "retention_notice",
+      "label": "Provider Retention Notice",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "operator_managed",
+      "label": "Operator-managed Destination",
+      "fieldtype": "Check",
+      "read_only": 1
+    },
+    {
       "fieldname": "input_tokens",
       "label": "Input Tokens",
       "fieldtype": "Int",
@@ -77,6 +95,9 @@
     "model",
     "outcome",
     "requested_by",
+    "data_residency",
+    "retention_notice",
+    "operator_managed",
     "input_tokens",
     "output_tokens",
     "estimated_cost",

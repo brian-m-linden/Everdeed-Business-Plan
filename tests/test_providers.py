@@ -9,6 +9,7 @@ def profile(kind):
         key="test-only",
         model="sample",
         endpoint="https://example.invalid",
+        _allowed_endpoint_origins=["https://example.invalid"],
         deployment="east",
         api_version="test",
         workspace_slug="private",
@@ -87,3 +88,19 @@ class Adapters(unittest.TestCase):
         with self.assertRaises(ValueError):
             providers.validate(dict(profile("openai"), key=None))
         providers.validate(dict(profile("ollama"), key=None))
+
+    def test_custom_endpoints_require_operator_approval(self):
+        unapproved = profile("compatible")
+        unapproved.pop("_allowed_endpoint_origins")
+        with self.assertRaisesRegex(ValueError, "approved by the site operator"):
+            providers.validate(unapproved)
+        internal = dict(
+            profile("anythingllm"), endpoint="http://anythingllm.internal:3001"
+        )
+        internal.pop("_allowed_endpoint_origins")
+        with self.assertRaisesRegex(ValueError, "approved by the site operator"):
+            providers.validate(internal)
+        providers.validate(
+            internal,
+            allowed_endpoint_origins=["http://anythingllm.internal:3001"],
+        )

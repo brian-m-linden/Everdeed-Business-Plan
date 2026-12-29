@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import frappe
@@ -96,6 +97,33 @@ def model(c):
     )
 
 
+def disclosure_info(feature, selected_fields=(), include_finance=False, rehearsal=False):
+    c, _ = config.resolve(feature)
+    location = c.get("data_residency") or "Not confirmed"
+    retention = c.get("retention_notice") or "Not confirmed"
+    details = {
+        "feature": feature,
+        "provider": c["type"],
+        "connection": c["id"],
+        "model": model(c),
+        "destination": providers.BASE.get(c["type"])
+        or c.get("endpoint")
+        or "Provider default",
+        "workspace": c.get("workspace_slug") if c["type"] == "anythingllm" else None,
+        "data_residency": location,
+        "retention_notice": retention,
+        "operator_managed": bool(c.get("operator_managed")),
+        "provider_terms_url": c.get("provider_terms_url") or "",
+        "selected_fields": sorted(set(selected_fields)),
+        "include_finance": bool(include_finance),
+        "includes_conversation": bool(rehearsal),
+    }
+    details["policy_signature"] = hashlib.sha256(
+        json.dumps(details, sort_keys=True, ensure_ascii=True).encode()
+    ).hexdigest()
+    return details
+
+
 def log(c, feature, outcome, counts):
     a, b = counts
     cost = (
@@ -110,6 +138,9 @@ def log(c, feature, outcome, counts):
             model=model(c),
             outcome=outcome,
             requested_by=frappe.session.user,
+            data_residency=c.get("data_residency") or "Not confirmed",
+            retention_notice=c.get("retention_notice") or "Not confirmed",
+            operator_managed=int(bool(c.get("operator_managed"))),
             input_tokens=a or 0,
             output_tokens=b or 0,
             usage_reported=int(None not in counts),
@@ -163,6 +194,9 @@ def invoke(feature, doc, plan, extra):
             prompt_revision=t.revision,
             source_revision=rev,
             forecast_revision=forecast,
+            data_residency=c.get("data_residency") or "Not confirmed",
+            retention_notice=c.get("retention_notice") or "Not confirmed",
+            operator_managed=bool(c.get("operator_managed")),
             created=frappe.utils.now(),
             context=sorted(ctx),
         ),
@@ -183,6 +217,20 @@ def status(doctype, name):
     return dict(
         stale=revisions(plan, doc) != (doc.source_revision, doc.forecast_revision),
         outline=OUTLINE,
+    )
+
+
+@frappe.whitelist()
+def data_disclosure(doctype, name, feature):
+    doc, _ = pitch(doctype, name, False)
+    if feature not in config.PROMPTS:
+        frappe.throw("Unknown AI feature")
+    template = frappe.get_doc(config.TEMPLATE, feature)
+    return disclosure_info(
+        feature,
+        names(doc.selected_context) & names(template.permitted_context),
+        include_finance=bool(doc.get("finance_revision")),
+        rehearsal=doc.doctype == "Business Pitch Rehearsal",
     )
 
 
@@ -296,6 +344,10 @@ def configuration():
     frappe.only_for("System Manager")
     mode = config.mode()
     info = {"mode": mode}
+    try:
+        info["allowed_endpoint_origins"] = config.endpoint_origins()
+    except ValueError:
+        info["error"] = "Invalid approved endpoint origins in site configuration."
     if mode == "managed":
         cfg = config.deployment()
         try:
@@ -303,7 +355,17 @@ def configuration():
             info.update(
                 enabled=bool(cfg.get("enabled")),
                 default_provider=cfg["default_provider"],
-                providers={k: [v["type"], model(v)] for k, v in connections.items()},
+                providers={
+                    k: {
+                        "type": v["type"],
+                        "model": model(v),
+                        "data_residency": v.get("data_residency") or "Not confirmed",
+                        "retention_notice": v.get("retention_notice")
+                        or "Not confirmed",
+                        "operator_managed": bool(v.get("operator_managed")),
+                    }
+                    for k, v in connections.items()
+                },
                 routes=config.routes(cfg),
                 limits=config.limits(cfg),
             )

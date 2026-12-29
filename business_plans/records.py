@@ -61,7 +61,11 @@ class Connection(Document):
     def validate(self):
         config.editable()
         try:
-            validate(dict(self.as_dict(), type=self.provider_type), require_key=False)
+            validate(
+                dict(self.as_dict(), type=self.provider_type),
+                require_key=False,
+                allowed_endpoint_origins=config.endpoint_origins(),
+            )
         except ValueError as e:
             frappe.throw(str(e))
         old = self.get_doc_before_save()

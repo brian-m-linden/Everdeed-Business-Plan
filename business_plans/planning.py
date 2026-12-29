@@ -910,6 +910,26 @@ def advisor(business_id, feature, question, include_finance=0, fields=""):
     )
 
 
+@frappe.whitelist()
+def advisor_data_disclosure(business_id, feature, include_finance=0, fields=""):
+    from .catalog import ADVISORS
+    from .service import disclosure_info
+
+    access(business_id, ["Owner"])
+    if feature not in ADVISORS:
+        frappe.throw("Unknown prompt")
+    template = frappe.get_doc(config.TEMPLATE, feature)
+    selected = {item.strip() for item in (fields or "").split(",") if item.strip()}
+    permitted = {
+        item.strip() for item in (template.permitted_context or "").split(",")
+    }
+    return disclosure_info(
+        feature,
+        selected & permitted & set(config.CONTEXT),
+        include_finance=bool(int(include_finance)),
+    )
+
+
 @frappe.whitelist(methods=["POST"])
 def connect_deck(name, business_id, revision, metric, period, modified):
     from .service import pitch

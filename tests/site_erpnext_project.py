@@ -47,6 +47,7 @@ action = planning.record(
 choices = planning.project_options(bid)
 assert choices["available"] and choices["company_required"]
 assert len(choices["items"]) >= 3
+assert frappe.get_meta("Planning Project Link").get_field("idempotency_key").unique
 items = [item["id"] for item in choices["items"]]
 company = frappe.db.get_value("Company", {}, "name")
 if not company:
@@ -112,6 +113,26 @@ assert planning.create_erpnext_project(
         )
     ),
 )["existing"]
+
+try:
+    frappe.get_doc(
+        {
+            "doctype": "Planning Project Link",
+            "business_id": business.name,
+            "business_plan": plan.name,
+            "mode": "Ongoing",
+            "title": "Concurrent duplicate",
+            "idempotency_key": frappe.db.get_value(
+                "Planning Project Link", ongoing["link"], "idempotency_key"
+            ),
+            "erpnext_project": "independent-project-reference",
+            "created_by": frappe.session.user,
+        }
+    ).insert(ignore_permissions=True)
+except frappe.UniqueValidationError:
+    pass
+else:
+    raise AssertionError("Database accepted a duplicate conversion key")
 
 initiative = planning.create_erpnext_project(
     bid,

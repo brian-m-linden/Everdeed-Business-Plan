@@ -1,5 +1,6 @@
 """Optional, one-way conversion of plan content into ERPNext work."""
 
+import hashlib
 from datetime import date
 
 import frappe
@@ -8,6 +9,11 @@ from . import planning
 
 LINK = "Planning Project Link"
 SOURCE_TYPES = ("Planning Action", "Business Milestone")
+
+
+def idempotency_key(site, business_id, mode, title):
+    value = "\0".join((site, business_id, mode, title.strip().casefold()))
+    return hashlib.sha256(value.encode()).hexdigest()
 
 
 def installed():
@@ -190,12 +196,20 @@ def create(business_id, values):
         )
     selected_items = [available[item] for item in selected]
 
+    key = idempotency_key(frappe.local.site, business.name, mode, title)
     existing = frappe.get_all(
         LINK,
-        filters={"business_id": business.name, "mode": mode, "title": title},
+        filters={"idempotency_key": key},
         fields=["name", "erpnext_project"],
         limit=1,
     )
+    if not existing:
+        existing = frappe.get_all(
+            LINK,
+            filters={"business_id": business.name, "mode": mode, "title": title},
+            fields=["name", "erpnext_project"],
+            limit=1,
+        )
     if existing:
         if frappe.db.exists("Project", existing[0].erpnext_project):
             return {
@@ -265,6 +279,7 @@ def create(business_id, values):
             "business_plan": plan.name,
             "mode": mode,
             "title": title,
+            "idempotency_key": key,
             "erpnext_project": project.name,
             "source_revision": business.active_revision or "",
             "source_items": frappe.as_json(

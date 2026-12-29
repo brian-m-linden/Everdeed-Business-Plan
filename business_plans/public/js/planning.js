@@ -45,6 +45,49 @@
     '<pre style="max-height:46vh;white-space:pre-wrap">' +
     e(JSON.stringify(x, null, 2)) +
     "</pre>";
+  const acknowledgeAIData = async (info, action) => {
+    const acknowledgements =
+      (frappe.business_plans_ai_ack ??= new Set());
+    if (acknowledgements.has(info.policy_signature)) return action();
+    const fields = (info.selected_fields || []).map(e).join(", ") || "none";
+    const location = info.data_residency || "Not confirmed";
+    const retention = info.retention_notice || "Not confirmed";
+    const content = [
+      "your instructions and selected plan fields: " + fields,
+      info.feature === "Assumptions" ? "financial assumption drivers" : "",
+      info.include_finance ? "financial summary, scenarios and variances" : "",
+    ]
+      .filter(Boolean)
+      .map(e)
+      .join("<br>");
+    frappe.confirm(
+      '<p><strong>This request sends the following information to the configured AI destination:</strong><br>' +
+        content +
+        "</p><p><strong>Provider:</strong> " +
+        e(info.provider) +
+        " · " +
+        e(info.connection) +
+        " · " +
+        e(info.model) +
+        "<br><strong>Destination:</strong> " +
+        e(info.destination) +
+        "<br><strong>Administrator-reported processing location:</strong> " +
+        e(location) +
+        (location === "Not confirmed" ? " (may be outside Canada)" : "") +
+        "<br><strong>Provider retention notice:</strong> " +
+        e(retention) +
+        "<br><strong>Operator-managed destination:</strong> " +
+        (info.operator_managed ? "Yes" : "No / not confirmed") +
+        (info.provider_terms_url
+          ? "<br><strong>Provider terms:</strong> " + e(info.provider_terms_url)
+          : "") +
+        "</p><p>Location and retention details are supplied by the administrator and are not verified by this app. Continue?</p>",
+      async () => {
+        acknowledgements.add(info.policy_signature);
+        await action();
+      },
+    );
+  };
   const table = (rows, keys = Object.keys(rows[0] || {})) =>
     rows.length
       ? '<div class="bp-scroll"><table><thead><tr>' +
@@ -1330,8 +1373,14 @@
               ),
             ],
             async (v) => {
-              const out = await api("advisor", { business_id: id, ...v });
-              frappe.msgprint(e(out.error || out.result.advice));
+              const info = await api("advisor_data_disclosure", {
+                business_id: id,
+                ...v,
+              });
+              await acknowledgeAIData(info, async () => {
+                const out = await api("advisor", { business_id: id, ...v });
+                frappe.msgprint(e(out.error || out.result.advice));
+              });
             },
           ),
         );

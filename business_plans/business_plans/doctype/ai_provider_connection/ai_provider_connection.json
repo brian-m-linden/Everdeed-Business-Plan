@@ -27,7 +27,8 @@
     {
       "fieldname": "endpoint",
       "label": "Endpoint",
-      "fieldtype": "Data"
+      "fieldtype": "Data",
+      "description": "Custom endpoint origin must be approved in site configuration under business_plans_ai.allowed_endpoint_origins."
     },
     {
       "fieldname": "deployment",
@@ -42,6 +43,32 @@
     {
       "fieldname": "workspace_slug",
       "label": "Workspace Slug",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "data_residency",
+      "label": "Data Processing Location",
+      "fieldtype": "Select",
+      "options": "Not confirmed\nOn-site / self-hosted\nCanada (provider-operated)\nOutside Canada\nMultiple / varies",
+      "default": "Not confirmed",
+      "description": "Administrator-reported location. Verify with the provider or deployment operator."
+    },
+    {
+      "fieldname": "retention_notice",
+      "label": "Provider Retention Notice",
+      "fieldtype": "Small Text",
+      "default": "Not confirmed",
+      "description": "Describe provider-side retention and training use, or leave as not confirmed."
+    },
+    {
+      "fieldname": "operator_managed",
+      "label": "Operator-managed Destination",
+      "fieldtype": "Check",
+      "description": "The deployment operator controls this provider or workspace and its credentials."
+    },
+    {
+      "fieldname": "provider_terms_url",
+      "label": "Provider Privacy or Retention Terms URL",
       "fieldtype": "Data"
     },
     {
@@ -79,6 +106,10 @@
     "deployment",
     "api_version",
     "workspace_slug",
+    "data_residency",
+    "retention_notice",
+    "operator_managed",
+    "provider_terms_url",
     "api_key",
     "input_per_million",
     "output_per_million"

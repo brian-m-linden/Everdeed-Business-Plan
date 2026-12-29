@@ -23,6 +23,58 @@
   };
   const show = async (connection, discover) =>
     frappe.msgprint(pre(await call("probe", { connection, discover })));
+  const acknowledgeAIData = async (doctype, name, feature, action) => {
+    const info = await call("data_disclosure", { doctype, name, feature });
+    const acknowledgements =
+      (frappe.business_plans_ai_ack ??= new Set());
+    if (acknowledgements.has(info.policy_signature)) return action();
+    const fields = (info.selected_fields || []).map(esc).join(", ") || "none";
+    const location = info.data_residency || "Not confirmed";
+    const retention = info.retention_notice || "Not confirmed";
+    const destinationKind = info.operator_managed
+      ? info.provider === "anythingllm"
+        ? "Operator-managed AnythingLLM workspace"
+        : "Operator-managed destination"
+      : "Not marked operator-managed";
+    const content = [
+      "current draft and request preferences",
+      "selected plan fields: " + fields,
+      info.include_finance ? "linked forecast figures" : "",
+      info.includes_conversation ? "rehearsal conversation" : "",
+    ]
+      .filter(Boolean)
+      .map(esc)
+      .join("<br>");
+    confirm(
+      '<p><strong>This request sends the following information to the configured AI destination:</strong><br>' +
+        content +
+        "</p><p><strong>Provider:</strong> " +
+        esc(info.provider) +
+        " · " +
+        esc(info.connection) +
+        " · " +
+        esc(info.model) +
+        "<br><strong>Destination:</strong> " +
+        esc(info.destination) +
+        "<br><strong>Administrator-reported processing location:</strong> " +
+        esc(location) +
+        (location === "Not confirmed"
+          ? " (may be outside Canada)"
+          : "") +
+        "<br><strong>Provider retention notice:</strong> " +
+        esc(retention) +
+        "<br><strong>Management:</strong> " +
+        esc(destinationKind) +
+        (info.provider_terms_url
+          ? "<br><strong>Provider terms:</strong> " + esc(info.provider_terms_url)
+          : "") +
+        "</p><p>Location and retention details are supplied by the administrator and are not verified by this app. Continue?</p>",
+      async () => {
+        acknowledgements.add(info.policy_signature);
+        await action();
+      },
+    );
+  };
   const clean = (frm) => {
     if (frm.is_dirty()) frappe.throw("Save the draft first.");
   };
@@ -194,20 +246,30 @@
     }
     const generate = async (slide) => {
       clean(frm);
-      const out = await call("generate", { ...args, slide });
-      confirm(
-        pre(out.preview) +
-          "<p>Apply this suggestion? This replaces " +
-          (slide
-            ? "only the chosen slide text"
-            : "the current generated content, including manual edits") +
-          ".</p>",
-        async () => {
-          clean(frm);
-          await call("apply_preview", { ...args, token: out.token });
-          frm.reload_doc();
-        },
-      );
+      const feature =
+        type === types[0]
+          ? slide
+            ? "Slide"
+            : "Deck"
+          : type === types[1]
+            ? "Elevator"
+            : "Script";
+      await acknowledgeAIData(type, doc.name, feature, async () => {
+        const out = await call("generate", { ...args, slide });
+        confirm(
+          pre(out.preview) +
+            "<p>Apply this suggestion? This replaces " +
+            (slide
+              ? "only the chosen slide text"
+              : "the current generated content, including manual edits") +
+            ".</p>",
+          async () => {
+            clean(frm);
+            await call("apply_preview", { ...args, token: out.token });
+            frm.reload_doc();
+          },
+        );
+      });
     };
     if (type !== types[3]) button("Generate draft", () => generate());
     if (type === types[0]) {
@@ -325,13 +387,20 @@
       }
       const turn = async (action, answer = "") => {
         clean(frm);
-        await call("rehearse", {
-          name: doc.name,
-          modified: doc.modified,
-          action,
-          answer,
-        });
-        frm.reload_doc();
+        await acknowledgeAIData(
+          type,
+          doc.name,
+          action === "turn" ? "Rehearsal" : "Evaluation",
+          async () => {
+            await call("rehearse", {
+              name: doc.name,
+              modified: doc.modified,
+              action,
+              answer,
+            });
+            frm.reload_doc();
+          },
+        );
       };
       if (!doc.ended) {
         if (!doc.transcript) button("Begin", () => turn("turn"));
@@ -444,6 +513,16 @@
                 "max_tokens",
               ],
               info.mode !== "managed",
+            );
+          }
+          if (target === "AI Provider Connection") {
+            const origins = info.allowed_endpoint_origins || [];
+            frm.set_df_property(
+              "endpoint",
+              "description",
+              origins.length
+                ? "Operator-approved endpoint origins: " + esc(origins.join(", "))
+                : "No custom endpoint origins are approved by site configuration.",
             );
           }
           frm.set_intro("Configuration mode · " + esc(info.mode), "blue");

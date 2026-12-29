@@ -38,6 +38,10 @@ p = insert(
     provider_type="openai",
     api_key=key,
     model="test",
+    data_residency="Canada (provider-operated)",
+    retention_notice="Provider retains requests for 30 days.",
+    operator_managed=0,
+    provider_terms_url="https://example.invalid/privacy",
 )
 assert p.reload().get_password("api_key") == key
 settings = frappe.get_single(config.SETTINGS)
@@ -63,11 +67,26 @@ plan = insert(
 deck, elevator, script, session = [
     insert(t, pitch_title="Example", business_plan=plan.name) for t in TYPES
 ]
+disclosure = api.data_disclosure(
+    elevator.doctype, elevator.name, "Elevator"
+)
+assert disclosure["provider"] == "openai"
+assert disclosure["data_residency"] == "Canada (provider-operated)"
+assert disclosure["retention_notice"] == "Provider retains requests for 30 days."
+assert not disclosure["operator_managed"] and disclosure["policy_signature"]
 generate(
     elevator,
     dict(alternatives=["Meet Harbour.", "Harbour builds boats.", "We make boats."]),
 )
 assert elevator.option_2 == "Harbour builds boats."
+usage = frappe.get_all(
+    "AI Usage Log",
+    filters={"feature": "Elevator", "outcome": "Success"},
+    fields=["data_residency", "retention_notice", "operator_managed"],
+    limit=1,
+)
+assert usage[0]["data_residency"] == "Canada (provider-operated)"
+assert usage[0]["retention_notice"] == "Provider retains requests for 30 days."
 with patch.object(
     api.providers,
     "request",
@@ -161,14 +180,38 @@ frappe.conf.business_plans_ai = dict(
     mode="managed",
     enabled=True,
     default_provider="test",
-    providers=[dict(id="test", type="openai", model="x", secret_ref="BP_TEST")],
+    allowed_endpoint_origins=["http://anythingllm.internal:3001"],
+    providers=[
+        dict(
+            id="test",
+            type="anythingllm",
+            endpoint="http://anythingllm.internal:3001",
+            workspace_slug="harbour-plans",
+            secret_ref="BP_TEST",
+            data_residency="On-site / self-hosted",
+            retention_notice="Operator-managed retention policy.",
+            operator_managed=True,
+            provider_terms_url="https://example.invalid/policy",
+        )
+    ],
 )
 os.environ.pop("BP_TEST", None)
 assert "error" in api.configuration()
 os.environ["BP_TEST"] = "one"
-assert config.resolve("Deck")[0]["key"] == "one"
+managed_connection = config.resolve("Deck")[0]
+assert managed_connection["key"] == "one"
+assert managed_connection["_allowed_endpoint_origins"] == [
+    "http://anythingllm.internal:3001"
+]
+disclosure = api.data_disclosure(deck.doctype, deck.name, "Deck")
+assert disclosure["provider"] == "anythingllm"
+assert disclosure["workspace"] == "harbour-plans"
+assert disclosure["operator_managed"]
+assert disclosure["data_residency"] == "On-site / self-hosted"
 os.environ["BP_TEST"] = "two"
 assert config.resolve("Deck")[0]["key"] == "two"
+managed_info = api.configuration()
+assert managed_info["providers"]["test"]["operator_managed"]
 try:
     settings.save()
 except frappe.PermissionError:
@@ -179,5 +222,8 @@ frappe.conf.business_plans_ai["mode"] = "provisioned"
 config.setup()
 config.setup()
 assert config.resolve("Deck")[0]["key"] == "two"
+provisioned = frappe.get_doc(config.CONNECTION, "test")
+assert provisioned.data_residency == "On-site / self-hosted"
+assert provisioned.operator_managed
 frappe.db.rollback()
 print("Site smoke passed")

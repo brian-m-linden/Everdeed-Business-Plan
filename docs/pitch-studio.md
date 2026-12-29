@@ -29,7 +29,9 @@ Open **Business Plans AI Settings** to enable AI and choose the default connecti
 | compatible | OpenAI-compatible base URL including its API prefix, model and optional key |
 | ollama | Server root, model and optional proxy bearer token |
 
-Use HTTPS for remote connections. Restrict network egress to trusted providers and explicitly approved internal servers. For AnythingLLM use separate tenant workspaces and avoid unrelated documents. Provider model lists and structured output quality vary. The app requires plain JSON conforming to the template and rejects malformed responses without switching providers.
+Built-in public providers use fixed HTTPS endpoints. Every custom endpoint, including AnythingLLM, Ollama, Azure and OpenAI-compatible URLs, must match an exact origin in the site operator's `allowed_endpoint_origins` list. This applies to local, provisioned and managed modes. An explicitly approved internal origin may use HTTP; use HTTPS for remote endpoints. Provider connection forms cannot change the allowlist. Keep network egress restricted to the same approved destinations. For AnythingLLM use separate tenant workspaces and avoid unrelated documents. Provider model lists and structured output quality vary. The app requires plain JSON conforming to the template and rejects malformed responses without switching providers.
+
+Each provider connection has administrator-reported **Data Processing Location**, **Provider Retention Notice**, **Operator-managed Destination**, and provider terms URL fields. The author sees these details, the provider/model and selected context before the first AI request in a browser session. Unconfirmed location is described as potentially outside Canada. The app records the reported location and retention notice with AI usage, but does not verify provider claims.
 
 **AI Prompt Template** holds six pitch and eight planning prompts. Edit the instructions and permitted context, deactivate a feature or restore its default. Saving creates a new revision. The output shape and safety rules are enforced by the app.
 
@@ -45,12 +47,20 @@ Omit business_plans_ai for local mode. For managed operation, add a site-specifi
     "timeout_seconds": 60,
     "max_tokens": 4096,
     "default_provider": "primary",
+    "allowed_endpoint_origins": [
+      "http://anythingllm.lgf.internal:3001"
+    ],
     "providers": [
       {
         "id": "primary",
-        "type": "openrouter",
-        "model": "<model-id>",
-        "secret_ref": "SITE_A_BUSINESS_PLANS_AI_KEY"
+        "type": "anythingllm",
+        "endpoint": "http://anythingllm.lgf.internal:3001",
+        "workspace_slug": "site-a-business-plans",
+        "secret_ref": "SITE_A_BUSINESS_PLANS_AI_KEY",
+        "data_residency": "On-site / self-hosted",
+        "retention_notice": "Operator-managed workspace; retention configured by LGF.",
+        "operator_managed": true,
+        "provider_terms_url": "https://internal.example/policy"
       }
     ],
     "feature_routes": {
@@ -60,7 +70,7 @@ Omit business_plans_ai for local mode. For managed operation, add a site-specifi
 }
 ```
 
-Additional provider keys are endpoint, deployment, api_version, workspace_slug, input_per_million and output_per_million. Use unique environment variable names per site on shared workers. Isolate worker environments if deployment operators cannot trust each other. Keep site configuration under operator control. Do not put tenant secrets in common site configuration.
+Additional provider keys are endpoint, deployment, api_version, workspace_slug, data_residency, retention_notice, operator_managed, provider_terms_url, input_per_million and output_per_million. `allowed_endpoint_origins` must be a list of scheme/host/port origins with no path. Use unique environment variable names per site on shared workers. Isolate worker environments if deployment operators cannot trust each other. Keep site configuration under operator control. Do not put tenant secrets in common site configuration.
 
 **Managed** resolves configured references on each request, prevents local changes and fails closed for invalid connections. Rotate environment secrets and restart affected processes to load the new environment. No app reinstall is required. Removing the entire block restores local mode, so retain the block with enabled set to false to disable a managed site.
 

@@ -2,7 +2,7 @@ import json
 import os
 import frappe
 from .catalog import PROMPTS, CONTEXT, INPUTS
-from .providers import validate
+from .providers import endpoint_origin, validate
 
 SETTINGS = "Business Plans AI Settings"
 CONNECTION = "AI Provider Connection"
@@ -41,6 +41,20 @@ def limits(cfg):
     return timeout, tokens
 
 
+def endpoint_origins(cfg=None):
+    cfg = deployment() if cfg is None else cfg
+    values = cfg.get("allowed_endpoint_origins", [])
+    if not isinstance(values, list):
+        raise ValueError("allowed_endpoint_origins must be a list")
+    try:
+        origins = [endpoint_origin(value) for value in values]
+    except (TypeError, ValueError):
+        raise ValueError("Check approved endpoint origins") from None
+    if len(origins) != len(set(origins)):
+        raise ValueError("Approved endpoint origins must be unique")
+    return origins
+
+
 def routes(cfg):
     mapping = cfg.get("feature_routes") or {}
     if isinstance(mapping, str):
@@ -58,13 +72,15 @@ def routes(cfg):
 
 
 def managed(cfg):
+    allowed_origins = endpoint_origins(cfg)
     connections = {}
     for entry in cfg["providers"]:
         c = dict(entry)
         if not c["id"] or c["id"] in connections or "key" in c or "api_key" in c:
             raise ValueError("Use unique provider IDs and secret_ref")
         c["key"] = os.environ.get(c["secret_ref"]) if c.get("secret_ref") else None
-        validate(c)
+        validate(c, allowed_endpoint_origins=allowed_origins)
+        c["_allowed_endpoint_origins"] = allowed_origins
         connections[c["id"]] = c
     if cfg["default_provider"] not in connections:
         raise ValueError("Missing default connection")
@@ -96,11 +112,13 @@ def resolve(feature, connection=None):
                 type=doc.provider_type,
                 key=doc.get_password("api_key", raise_exception=False),
             )
+        allowed_origins = endpoint_origins(deployment())
+        c["_allowed_endpoint_origins"] = allowed_origins
         if route.get("model"):
             if c["type"] in ("azure", "anythingllm"):
                 raise ValueError("Route to another deployment or workspace instead")
             c["model"] = route["model"]
-        validate(c)
+        validate(c, allowed_endpoint_origins=allowed_origins)
         return c, limits(cfg)
     except (KeyError, TypeError, ValueError, AttributeError):
         frappe.throw(
@@ -138,6 +156,10 @@ def setup():
                 "deployment",
                 "workspace_slug",
                 "api_version",
+                "data_residency",
+                "retention_notice",
+                "operator_managed",
+                "provider_terms_url",
                 "input_per_million",
                 "output_per_million",
             )

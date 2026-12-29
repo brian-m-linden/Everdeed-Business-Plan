@@ -22,9 +22,42 @@ class ProviderError(Exception):
     pass
 
 
-def validate(c, require_key=True):
+def endpoint_origin(value):
+    if not isinstance(value, str):
+        raise ValueError("Check the endpoint origin")
+    try:
+        url = urlsplit(value or "")
+        port = url.port
+    except ValueError:
+        raise ValueError("Check the endpoint origin") from None
+    if (
+        url.scheme not in ("http", "https")
+        or not url.hostname
+        or url.username
+        or url.password
+        or url.query
+        or url.fragment
+        or url.path not in ("", "/")
+    ):
+        raise ValueError("Use an endpoint origin without a path or credentials")
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError("Check the endpoint port")
+    host = url.hostname.lower().rstrip(".")
+    authority = f"[{host}]" if ":" in host else host
+    if port is not None and port != (80 if url.scheme == "http" else 443):
+        authority += f":{port}"
+    return f"{url.scheme.lower()}://{authority}"
+
+
+def validate(c, require_key=True, allowed_endpoint_origins=None):
+    if allowed_endpoint_origins is None:
+        allowed_endpoint_origins = c.get("_allowed_endpoint_origins", ())
     p = c["type"]
-    url = urlsplit(BASE.get(p) or c.get("endpoint") or "")
+    try:
+        url = urlsplit(BASE.get(p) or c.get("endpoint") or "")
+        url.port
+    except ValueError:
+        raise ValueError("Check the provider and base URL") from None
     if (
         p not in PROVIDERS
         or not url.hostname
@@ -34,6 +67,13 @@ def validate(c, require_key=True):
         or url.fragment
     ):
         raise ValueError("Check the provider and base URL")
+    if p not in BASE:
+        origin = endpoint_origin(f"{url.scheme}://{url.netloc}")
+        allowed = {endpoint_origin(item) for item in allowed_endpoint_origins}
+        if origin not in allowed:
+            raise ValueError(
+                "Custom endpoints need an exact origin approved by the site operator"
+            )
     if p == "azure" and (url.scheme != "https" or not c.get("api_version")):
         raise ValueError("Azure requires HTTPS and an API version")
     if require_key and p not in ("compatible", "ollama") and not c.get("key"):
@@ -49,7 +89,7 @@ def validate(c, require_key=True):
 
 
 def request(c, system="", data=None, limit=4096, timeout=60, discover=False):
-    validate(c)
+    validate(c, allowed_endpoint_origins=c.get("_allowed_endpoint_origins", ()))
     p, key = c["type"], c.get("key")
     base = (BASE.get(p) or c["endpoint"]).rstrip("/")
     model = c.get("model")
