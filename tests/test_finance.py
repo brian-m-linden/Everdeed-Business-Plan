@@ -97,6 +97,26 @@ class Finance(TestCase):
         self.assertEqual(rows[3]["assets"], 0)
         self.assertEqual(rows[3]["net_income"], 38)
 
+    def test_actual_capex_without_forecast_driver(self):
+        model = dict(
+            start="2025-01",
+            horizon=12,
+            opening=dict(cash=1000, equity=1000),
+            lines=[],
+        )
+        actuals = {
+            "2025-01": {
+                "revenue": 0,
+                "direct": 0,
+                "expenses": 0,
+                "payroll": 0,
+                "capex": 250,
+                "depreciation": 0,
+            }
+        }
+        row = calculate_forecast(model, actuals)["months"][0]
+        self.assertEqual((row["capex"], row["assets"], row["cash"]), (250, 250, 750))
+
     def test_prediction(self):
         from business_plans_finance import predict_series
 

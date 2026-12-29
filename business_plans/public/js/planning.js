@@ -508,6 +508,8 @@
           };
           file.click();
         });
+      if (cat.erpnext_available)
+        buttons += bind("erpnext_actuals", "Sync ERPNext actuals", syncErpnextActuals);
       if (state.legacy?.length)
         buttons += bind("legacy", "Map legacy figures", () =>
           ask(
@@ -612,6 +614,16 @@
             author: r.author_id,
           })),
         ) +
+      "<h4>Import history</h4>" +
+      table(
+        state.records["Actuals Import"].map((r) => ({
+          source: r.record_key,
+          imported_by: r.author_id,
+          date: r.creation,
+          ...r.details.source_details,
+          periods: Object.keys(r.details.rows || {}).length,
+        })),
+      ) +
         "<h4>Budgets</h4>" +
         state.records["Planning Budget"]
           .map(
@@ -624,6 +636,156 @@
           )
           .join("")
       );
+    }
+
+    async function syncErpnextActuals() {
+      const result = await api("erpnext_accounting_companies", {
+        business_id: id,
+      });
+      if (!result.available || !result.companies.length) {
+        frappe.msgprint(
+          __("ERPNext Companies are not available to your account on this site."),
+        );
+        return;
+      }
+      const lastPeriod = frappe.datetime
+        .add_months(frappe.datetime.get_today().slice(0, 7) + "-01", -1)
+        .slice(0, 7);
+      const periodDialog = new frappe.ui.Dialog({
+        title: __("Connect ERPNext actuals"),
+        fields: [
+          {
+            fieldname: "company",
+            label: __("ERPNext Company"),
+            fieldtype: "Select",
+            options: result.companies
+              .map((x) => x.name)
+              .join("\n"),
+            default: result.companies[0].name,
+            reqd: 1,
+          },
+          field("from_period", __("From month (YYYY-MM)"), "Data", null, model.start, true),
+          field("to_period", __("Through month (YYYY-MM)"), "Data", null, lastPeriod, true),
+        ],
+        primary_action_label: __("Map ledger accounts"),
+        primary_action: async (values) => {
+          const options = await api("erpnext_accounting_options", {
+            business_id: id,
+            company: values.company,
+          });
+          periodDialog.hide();
+          const flows = ["ignore", ...kinds];
+          const conflictNotice = options.auto_sync_conflicts?.length
+            ? "<p><strong>Historical ledger changes need review:</strong> " +
+              e(options.auto_sync_conflicts.join(", ")) +
+              "</p>"
+            : "";
+          const scheduleNotice = options.auto_sync && options.auto_sync_last_checked
+            ? "<p>Daily sync checked through " +
+              e(options.auto_sync_last_checked) +
+              ".</p>"
+            : "";
+          const mapHTML =
+            '<div class="bp-scroll"><table><thead><tr><th>ERPNext account</th><th>Planning flow</th></tr></thead><tbody>' +
+            options.accounts
+              .map(
+                (account, index) =>
+                  "<tr><td>" +
+                  e(account.account_name + " · " + account.name) +
+                  "</td><td><select class=\"form-control\" data-account=\"" +
+                  e(account.name) +
+                  "\">" +
+                  flows
+                    .map(
+                      (flow) =>
+                        '<option value="' +
+                        flow +
+                        '" ' +
+                        ((options.mappings[account.name] || "ignore") === flow
+                          ? "selected"
+                          : "") +
+                        ">" +
+                        e(pretty(flow)) +
+                        "</option>",
+                    )
+                    .join("") +
+                  "</select></td></tr>",
+              )
+              .join("") +
+            "</tbody></table></div>";
+          const dialog = new frappe.ui.Dialog({
+            title: __("Map ERPNext accounts to planning actuals"),
+            size: "extra-large",
+            fields: [
+              field("from_period", __("From month (YYYY-MM)"), "Data", null, values.from_period, true),
+              field("to_period", __("Through month (YYYY-MM)"), "Data", null, values.to_period, true),
+              {
+                fieldname: "auto_sync",
+                label: __("Enable daily sync for future complete months"),
+                fieldtype: "Check",
+                default: options.auto_sync ? 1 : 0,
+              },
+              {
+                fieldname: "account_mapping",
+                fieldtype: "HTML",
+                options:
+                  conflictNotice +
+                  scheduleNotice +
+                  "<p>Map each non-group account once. Only posted General Ledger rows for complete months are included. Unmapped accounts are excluded. Daily sync adds new actual periods and never replaces existing actuals automatically.</p>" +
+                  mapHTML,
+              },
+            ],
+            primary_action_label: __("Preview actuals"),
+            primary_action: async (periods) => {
+              const mapping = Object.fromEntries(
+                dialog.$wrapper
+                  .find("select[data-account]")
+                  .toArray()
+                  .map((element) => [
+                    element.dataset.account,
+                    element.value,
+                  ]),
+              );
+              const preview = await api("erpnext_accounting_preview", {
+                business_id: id,
+                company: values.company,
+                from_period: periods.from_period,
+                to_period: periods.to_period,
+                mapping: JSON.stringify(mapping),
+                auto_sync: periods.auto_sync ? 1 : 0,
+              });
+              dialog.hide();
+              frappe.confirm(
+                details({
+                  company: preview.source.company,
+                  currency: preview.source.currency,
+                  ledger_rows: preview.source.ledger_rows,
+                  vouchers: preview.source.vouchers,
+                  ledger_digest: preview.source.ledger_digest,
+                  status: preview.status,
+                  totals: preview.totals,
+                  rows: preview.rows,
+                }) +
+                  __("Import this preview? Existing actuals marked Replace will be revised."),
+                async () => {
+                  await api("erpnext_accounting_sync", {
+                    business_id: id,
+                    token: preview.token,
+                    replace: 1,
+                  });
+                  frappe.show_alert({
+                    message: __("ERPNext actuals imported."),
+                    indicator: "green",
+                  });
+                  await reload();
+                },
+              );
+            },
+          });
+          dialog.show();
+        },
+      });
+      periodDialog.show();
     }
     function reviews() {
       const types = [

@@ -314,7 +314,8 @@ def calculate_forecast(model, actuals=None, locked=None):
                 if key not in FLOWS:
                     raise ValueError("Unknown actual " + key)
                 v[key] = money(value)
-                source = next((r for r in lines if r["kind"] == key), {})
+                source = dict(next((r for r in lines if r["kind"] == key), {}))
+                source.setdefault("label", "Actual " + key)
                 postings = [t for t in postings if t[0] != key] + [
                     (
                         key,

@@ -55,7 +55,7 @@ Opening assets must equal liabilities plus equity. Default opening receivables a
 
 Freeze the annual budget by entering the first fiscal month of a complete, open 12-month window. Each budget retains its own figures. The owner can approve directly or require a distinct approver. Pending approvals are tied to the working revision. Reject and resubmit superseded requests.
 
-Enter monthly actuals manually or upload a CSV with simple headers. Map source headings to flow names. This example uses the four mandatory columns alongside the period.
+Enter monthly actuals manually, upload a CSV, or sync posted ERPNext General Ledger entries. Map source headings to flow names. This example uses the four mandatory columns alongside the period.
 
 ```csv
 period,revenue,direct,payroll,expenses
@@ -64,6 +64,16 @@ period,revenue,direct,payroll,expenses
 ```
 
 Use explicit zeros. Blank mapped amounts and duplicate periods are rejected. Omitted optional flows make no postings, while interest, depreciation and tax estimates continue to be calculated unless their actuals are supplied. Actuals are monthly totals. The first driver of each type supplies timing defaults. Actual payment dates inferred from monthly data are estimates. The preview marks duplicates and replacements. Closed rows cannot be replaced until reopened.
+
+### ERPNext accounting sync
+
+On an ERPNext site, open **Actuals → Sync ERPNext actuals**. Select a Company and a complete month range, then map ledger accounts to planning flows. Required income statement flows are revenue, direct costs, expenses and payroll. Optional mappings include purchases, consumption, assets, financing, interest, tax and depreciation. Only posted, non-cancelled General Ledger entries for the selected Company and mapped accounts are read. The Company currency must match the planning currency. Current and future months are excluded so partial periods do not become actuals.
+
+The preview shows monthly values, existing-period conflicts, ledger row and voucher counts, and a digest of the source rows. Confirming imports creates the same versioned Financial Actual records used by CSV and manual entry. A short-lived preview token is bound to the business and user; the ledger is re-read before import and the operation stops if it changed. Existing values require confirmation to replace, and closed periods must be reopened first. Import history retains Company, date range, account mapping, currency, row counts and source digest. Repeating an unchanged sync is a duplicate and does not create another actual revision.
+
+The account mapping dialog has an opt-in **Enable daily sync** setting. With the Frappe scheduler active, it imports newly completed months using the saved Company and mapping. It never replaces an existing actual automatically. When posted ledger entries change an already imported month, that month is flagged for review in the next mapping dialog; run a manual preview to compare and confirm a replacement. Scheduler failures are recorded in Frappe Error Log.
+
+This integration reads ERPNext; it does not write to ERPNext accounting. It imports mapped activity flows, not a full trial balance, subledger detail or account-by-account balance sheet. Keep ERPNext as the accounting system of record. Planning's statements continue to apply the planning model's settlement and reconciliation logic. Net-negative flow totals, such as a month dominated by refunds or contra accounts, are flagged for mapping review rather than silently converted.
 
 Close months in sequence. The comparison retains the budget, the working forecast immediately before close and prior-year data where available. Percentage variance uses the absolute comparison as denominator. A missing comparison or zero denominator has no percentage. The display highlights variances of at least 10%. To correct history reopen from the latest period backwards with a reason, replace inputs, then close in order. Previous reviews remain available. **Reviews** records decisions, due dates and follow-up for weekly, monthly, quarterly and annual work. Readers receive the latest published results only.
 
@@ -84,4 +94,4 @@ cd sites
 ../env/bin/python < ../apps/business_plans/tests/site_prediction.py
 ```
 
-For the optional ERPNext integration, also run `site_optional_erpnext.py` on a Frappe-only site named `plain.local` and `site_erpnext_project.py` on a site named `erp.local` with ERPNext installed. These checks cover both conversion modes, task milestone and due-date mapping, duplicate protection and the no-ERPNext path.
+For the optional ERPNext integration, also run `site_optional_erpnext.py` on a Frappe-only site named `plain.local`, and run `site_erpnext_project.py` and `site_erpnext_accounting.py` on a site named `erp.local` with ERPNext installed. These checks cover Project conversion, task mapping, ledger preview, source-change detection, repeated sync and the no-ERPNext path.

@@ -9,6 +9,9 @@ app_license = ""
 
 after_install = "business_plans.planning.setup"
 after_migrate = "business_plans.planning.setup"
+scheduler_events = {
+    "daily": ["business_plans.erpnext_accounting.scheduled_sync"],
+}
 doctype_js = {
     name: "public/js/studio.js"
     for name in (

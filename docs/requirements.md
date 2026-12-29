@@ -15,10 +15,10 @@ Use LivePlan as a reference for coverage. The following links describe the refer
 | [Plan builder](https://www.liveplan.com/features/business-plan-builder) | Guided outline, one-page summary, printed plan | Sector templates and reusable content |
 | [Forecasts and scenarios](https://www.liveplan.com/features/financial-forecasts-and-scenarios) | Linked financial statements, budget, rolling forecast, alternative scenarios | More revenue models, sensitivity analysis and break-even tools |
 | [Cash planning](https://www.liveplan.com/features/cash-flow-forecast) | Payment timing, monthly cash needs and shortfall warnings | Weekly 13-week cash view |
-| [Performance dashboard](https://www.liveplan.com/features/performance-dashboard) | Manual and CSV actuals, variance analysis, KPI trends, recurring reviews | Forecast accuracy history and custom dashboards |
+| [Performance dashboard](https://www.liveplan.com/features/performance-dashboard) | Manual, CSV and native ERPNext General Ledger actuals, variance analysis, KPI trends, recurring reviews | Additional accounting connectors and custom dashboards |
 | [Research, validation and funding](https://www.liveplan.com/features) | Evidence, assumptions, funding request and use of funds | Structured idea tests, benchmark comparisons and lender review checklist |
 
-No other Frappe app, accounting connection or external data subscription is required. Defer cross-app mapping and synchronization. Use local business records, Frappe users and permissions, and app-owned planning data. Pitch Studio includes optional AI assistance. Commercial market data remains a future decision.
+ERPNext remains optional. When installed, Business Plans can read posted General Ledger entries into reviewed planning actuals using explicit company and account mappings. Planning data remains app-owned and does not write accounting transactions back to ERPNext. Other accounting connectors and commercial market data remain future decisions. Pitch Studio includes optional AI assistance.
 
 ## First usable release
 
@@ -56,6 +56,7 @@ No other Frappe app, accounting connection or external data subscription is requ
 - **E03** Produce a printable PDF plan, one-page summary, monthly management report and CSV financial exports. Select the edition, scenario, periods and included sections. Label currency and as-of date. Exclude internal comments and private review notes from external editions. Historical exports must use their saved figures.
 - **E04** Owners manage access, approve budgets, publish and reopen periods. Planners edit assigned plans and forecasts. Reviewers comment and record recommendations. Readers see authorized editions only. Enforce business scope on records, reports, attachments and exports. Log approvals, revisions and access changes. Warn on conflicting edits.
 - **E05** When ERPNext is installed, owners with Project and Task create permission can convert a plan into either an ongoing operations Project or a dated initiative Project. Preview and select non-empty plan sections, open actions and milestones before creation. Map selected items to Tasks, preserve source links and due dates, mark milestones, require Company where ERPNext does, prevent repeat-conversion duplicates and leave later ERPNext edits independent from plan revisions. Keep Business Plans fully usable on Frappe sites without ERPNext.
+- **E06** When ERPNext is installed, owners and planners with General Ledger read permission can select a Company, map accounts to planning flows and preview complete monthly periods from posted, non-cancelled ledger entries. Require matching company and plan currency. Bind preview confirmation to a short-lived, user-scoped source snapshot; detect ledger changes before import. Preserve mapping, source range and digest in import history. Require confirmation before replacing actuals and respect closed-period controls. Offer opt-in daily import of newly completed months, flagging changes to existing periods for manual review. Never create or alter ERPNext accounting entries.
 
 ## Acceptance walkthrough
 

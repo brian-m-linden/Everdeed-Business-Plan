@@ -394,6 +394,38 @@ def create_erpnext_project(business_id, values):
     return erpnext_project.create(business_id, frappe.parse_json(values))
 
 
+@frappe.whitelist()
+def erpnext_accounting_companies(business_id):
+    from . import erpnext_accounting
+
+    return erpnext_accounting.companies(business_id)
+
+
+@frappe.whitelist()
+def erpnext_accounting_options(business_id, company):
+    from . import erpnext_accounting
+
+    return erpnext_accounting.account_options(business_id, company)
+
+
+@frappe.whitelist(methods=["POST"])
+def erpnext_accounting_preview(
+    business_id, company, from_period, to_period, mapping, auto_sync=0
+):
+    from . import erpnext_accounting
+
+    return erpnext_accounting.preview(
+        business_id, company, from_period, to_period, mapping, auto_sync
+    )
+
+
+@frappe.whitelist(methods=["POST"])
+def erpnext_accounting_sync(business_id, token, replace=0):
+    from . import erpnext_accounting
+
+    return erpnext_accounting.sync(business_id, token, replace)
+
+
 def comparison(b, p, row, previous):
     def at(rows, period):
         return next((x for x in rows if x["period"] == period), {})
@@ -487,6 +519,7 @@ def view(business_id, revision=None):
         "Predictive Forecast",
         ACT,
         BUD,
+        "Actuals Import",
     ]:
         state["records"][dt] = [dict(**header(r), details=data(r)) for r in find(dt, b)]
     if who == "Owner":
@@ -571,7 +604,11 @@ def import_rows(b, args, preview):
         "Actuals Import",
         b,
         args.get("source", "Manual"),
-        dict(rows=rows, status=status),
+        dict(
+            rows=rows,
+            status=status,
+            source_details=args.get("source_details") or {},
+        ),
     )
     for p, v in rows.items():
         if status[p] != "Duplicate":
