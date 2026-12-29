@@ -1,0 +1,118 @@
+{
+  "doctype": "DocType",
+  "name": "Product Validation",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "title",
+      "label": "Opportunity",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "business_id",
+      "label": "Planning Business",
+      "fieldtype": "Link",
+      "options": "Planning Business",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "validation_stage",
+      "label": "Validation Stage",
+      "fieldtype": "Select",
+      "options": "Opportunity Definition\nCustomer Discovery\nRequirements\nCommercial Validation\nDecision Review\nOngoing Review",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "opportunity_section",
+      "label": "Opportunity",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "opportunity",
+      "label": "What are you evaluating?",
+      "fieldtype": "Small Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "target_group",
+      "label": "Who do you believe is affected?",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "owner",
+      "label": "Validation Owner",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "next_review_date",
+      "label": "Next Review Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "source_section",
+      "label": "Linked planning material",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "business_plan",
+      "label": "Business Plan",
+      "fieldtype": "Link",
+      "options": "Business Plan"
+    },
+    {
+      "fieldname": "forecast_revision",
+      "label": "Forecast Revision",
+      "fieldtype": "Link",
+      "options": "Forecast Revision"
+    },
+    {
+      "fieldname": "created_by",
+      "label": "Created By",
+      "fieldtype": "Link",
+      "options": "User"
+    }
+  ],
+  "field_order": [
+    "title",
+    "business_id",
+    "validation_stage",
+    "opportunity_section",
+    "opportunity",
+    "target_group",
+    "owner",
+    "next_review_date",
+    "source_section",
+    "business_plan",
+    "forecast_revision",
+    "created_by"
+  ],
+  "track_changes": 1,
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Planning User",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "Pitch Author",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    }
+  ],
+  "autoname": "format:PV-{#####}",
+  "title_field": "title"
+}

@@ -1,0 +1,25 @@
+{
+  "doctype": "DocType",
+  "name": "Funding Activity",
+  "module": "Business Plans",
+  "autoname": "format:FX-{#####}",
+  "title_field": "subject",
+  "track_changes": 0,
+  "fields": [
+    {"fieldname":"application","label":"Application","fieldtype":"Link","options":"Funding Application","reqd":1,"in_list_view":1},
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1},
+    {"fieldname":"activity_type","label":"Activity","fieldtype":"Select","options":"Note\nCall\nEmail\nMeeting\nQuestion\nFollow-up\nDecision\nTask update\nSystem","default":"Note","reqd":1,"in_list_view":1},
+    {"fieldname":"subject","label":"Subject","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"details","label":"Details","fieldtype":"Text Editor"},
+    {"fieldname":"occurred_at","label":"Date and Time","fieldtype":"Datetime","reqd":1},
+    {"fieldname":"assigned_to","label":"Follow-up Owner","fieldtype":"Link","options":"User"},
+    {"fieldname":"due_date","label":"Follow-up Due","fieldtype":"Date"},
+    {"fieldname":"created_by","label":"Recorded By","fieldtype":"Link","options":"User","read_only":1}
+  ],
+  "permissions": [
+    {"role":"System Manager","read":1,"write":0,"create":1,"delete":0},
+    {"role":"Planning User","read":1,"write":0,"create":1,"delete":0},
+    {"role":"Pitch Author","read":1,"write":0,"create":1,"delete":0}
+  ],
+  "field_order": ["application","business_id","activity_type","subject","details","occurred_at","assigned_to","due_date","created_by"]
+}

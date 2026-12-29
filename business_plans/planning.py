@@ -92,6 +92,9 @@ def business(plan, profile=None):
 
 def setup():
     config.setup()
+    from .funding_catalog import seed as seed_funding
+
+    seed_funding()
     for option in OPTIONS:
         for dt, key in [
             ("Business Plan Template", option),

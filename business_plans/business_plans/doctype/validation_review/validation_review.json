@@ -1,0 +1,108 @@
+{
+  "doctype": "DocType",
+  "name": "Validation Review",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "validation",
+      "label": "Product Validation",
+      "fieldtype": "Link",
+      "options": "Product Validation",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "business_id",
+      "label": "Planning Business",
+      "fieldtype": "Link",
+      "options": "Planning Business",
+      "reqd": 1
+    },
+    {
+      "fieldname": "review_type",
+      "label": "Review Type",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "provider",
+      "label": "Provider",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "model",
+      "label": "Model",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "prompt_revision",
+      "label": "Prompt Revision",
+      "fieldtype": "Int"
+    },
+    {
+      "fieldname": "input_signature",
+      "label": "Input Signature",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "claims_snapshot",
+      "label": "Claim Snapshot",
+      "fieldtype": "Long Text"
+    },
+    {
+      "fieldname": "selected_evidence",
+      "label": "Selected Evidence IDs",
+      "fieldtype": "Long Text"
+    },
+    {
+      "fieldname": "result_json",
+      "label": "Suggestions",
+      "fieldtype": "Long Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "created_at",
+      "label": "Created At",
+      "fieldtype": "Datetime",
+      "reqd": 1
+    }
+  ],
+  "field_order": [
+    "validation",
+    "business_id",
+    "review_type",
+    "provider",
+    "model",
+    "prompt_revision",
+    "input_signature",
+    "claims_snapshot",
+    "selected_evidence",
+    "result_json",
+    "created_at"
+  ],
+  "track_changes": 1,
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Planning User",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "Pitch Author",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    }
+  ],
+  "autoname": "hash",
+  "title_field": "review_type"
+}

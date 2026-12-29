@@ -1,0 +1,133 @@
+{
+  "doctype": "DocType",
+  "name": "Validation Experiment",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "validation",
+      "label": "Product Validation",
+      "fieldtype": "Link",
+      "options": "Product Validation",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "business_id",
+      "label": "Planning Business",
+      "fieldtype": "Link",
+      "options": "Planning Business",
+      "reqd": 1
+    },
+    {
+      "fieldname": "question",
+      "label": "Question",
+      "fieldtype": "Select",
+      "options": "Who is affected?\nWhy does it matter?\nWhat outcomes do they want?\nWhat do they need?\nWhat is it worth?",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "title",
+      "label": "Activity",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "hypothesis",
+      "label": "What are you testing?",
+      "fieldtype": "Small Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "method",
+      "label": "Method",
+      "fieldtype": "Small Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "success_criteria",
+      "label": "What result would count?",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "target_group",
+      "label": "Who will participate?",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Planned\nIn progress\nComplete\nCancelled",
+      "reqd": 1
+    },
+    {
+      "fieldname": "start_date",
+      "label": "Start Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "end_date",
+      "label": "End Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "outcome",
+      "label": "Observed outcome",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "evidence",
+      "label": "Evidence record",
+      "fieldtype": "Link",
+      "options": "Validation Evidence"
+    },
+    {
+      "fieldname": "created_by",
+      "label": "Created By",
+      "fieldtype": "Link",
+      "options": "User"
+    }
+  ],
+  "field_order": [
+    "validation",
+    "business_id",
+    "question",
+    "title",
+    "hypothesis",
+    "method",
+    "success_criteria",
+    "target_group",
+    "status",
+    "start_date",
+    "end_date",
+    "outcome",
+    "evidence",
+    "created_by"
+  ],
+  "track_changes": 1,
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Planning User",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "Pitch Author",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    }
+  ],
+  "autoname": "format:VX-{#####}",
+  "title_field": "title"
+}

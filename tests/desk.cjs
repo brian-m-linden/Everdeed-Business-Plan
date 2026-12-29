@@ -8,6 +8,12 @@ global.frappe = {
 };
 require("../business_plans/public/js/studio.js");
 assert.equal(forms.size,8);
+require("../business_plans/public/js/funding_desk.js");
+assert.equal(forms.size,9);
+assert(forms.has("Funding Desk"));
+require("../business_plans/public/js/validation_desk.js");
+assert.equal(forms.size,10);
+assert(forms.has("Validation Desk"));
 async function view(doctype,fields={}) {
   const buttons=new Map();
   const frm={

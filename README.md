@@ -11,6 +11,8 @@ Everdeed Business Plans helps owners turn a plan into a living management tool: 
 - **Keep planning as the business changes.** Save forecast revisions, compare budgets with actuals, close months, record decisions and carry learning into the next forecast.
 - **Get ready to talk about it.** Pitch Studio helps create editable decks, elevator pitches and informal practice scripts from the plan. Rehearse conversations and refine your message.
 - **Turn the plan into work.** With ERPNext installed, review plan sections, actions and milestones, then create either an ongoing business Project or a time-bounded initiative with Tasks.
+- **Keep funding work together.** Funding Desk tracks application stages, official requirements, private evidence, follow-ups and frozen submission packages with source-backed AI review.
+- **Validate the opportunity.** EverDeed Validation organizes customer claims, real evidence, practical tests and owner decisions around five commercial questions.
 
 Financial calculations stay deterministic. AI is optional and can help draft or review material without directly changing approved financial figures. ERPNext Project conversion is also optional; selected work becomes a one-time snapshot, ready for assignment and follow-up in ERPNext.
 
@@ -34,4 +36,6 @@ After installation, assign **Pitch Author** to authors and open a saved **Busine
 
 - [Planning Desk, forecasting and ERPNext Project conversion](docs/planning.md)
 - [Pitch Studio and AI deployment guide](docs/pitch-studio.md)
+- [Funding Desk application workflow and AI source checks](docs/funding-desk.md)
+- [EverDeed Validation framework and evidence practice](docs/everdeed-validation.md)
 - [Product requirements and financial planning roadmap](docs/requirements.md)

@@ -1,0 +1,14 @@
+{
+  "doctype": "DocType",
+  "name": "Funding Task",
+  "module": "Business Plans",
+  "istable": 1,
+  "fields": [
+    {"fieldname":"title","label":"Next Step","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"owner","label":"Owner","fieldtype":"Link","options":"User","in_list_view":1},
+    {"fieldname":"due_date","label":"Due Date","fieldtype":"Date","in_list_view":1},
+    {"fieldname":"status","label":"Status","fieldtype":"Select","options":"Open\nDone\nCancelled","default":"Open","in_list_view":1},
+    {"fieldname":"requirement_row","label":"Related Requirement Row","fieldtype":"Data"}
+  ],
+  "field_order": ["title","owner","due_date","status","requirement_row"]
+}

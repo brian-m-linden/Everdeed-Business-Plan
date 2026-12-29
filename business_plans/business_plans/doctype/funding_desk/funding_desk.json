@@ -1,0 +1,14 @@
+{
+  "doctype": "DocType",
+  "name": "Funding Desk",
+  "module": "Business Plans",
+  "issingle": 1,
+  "track_changes": 0,
+  "fields": [{"fieldname":"workspace","label":"Funding Desk","fieldtype":"HTML"}],
+  "permissions": [
+    {"role":"System Manager","read":1},
+    {"role":"Planning User","read":1},
+    {"role":"Pitch Author","read":1}
+  ],
+  "field_order": ["workspace"]
+}

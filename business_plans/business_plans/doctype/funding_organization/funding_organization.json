@@ -1,0 +1,22 @@
+{
+  "doctype": "DocType",
+  "name": "Funding Organization",
+  "module": "Business Plans",
+  "autoname": "format:FO-{#####}",
+  "title_field": "organization_name",
+  "track_changes": 1,
+  "fields": [
+    {"fieldname":"organization_name","label":"Organization Name","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"website","label":"Website","fieldtype":"Data"},
+    {"fieldname":"organization_type","label":"Organization Type","fieldtype":"Select","options":"Bank\nPublic lender\nGovernment program\nCommunity lender\nExport finance\nVenture support\nOther","default":"Other"},
+    {"fieldname":"business_id","label":"Business","fieldtype":"Link","options":"Planning Business","read_only":1},
+    {"fieldname":"curated","label":"Curated","fieldtype":"Check","default":"0","read_only":1},
+    {"fieldname":"active","label":"Active","fieldtype":"Check","default":"1"}
+  ],
+  "permissions": [
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Planning User","read":1,"write":1,"create":1},
+    {"role":"Pitch Author","read":1,"write":1,"create":1}
+  ],
+  "field_order": ["organization_name","website","organization_type","business_id","curated","active"]
+}

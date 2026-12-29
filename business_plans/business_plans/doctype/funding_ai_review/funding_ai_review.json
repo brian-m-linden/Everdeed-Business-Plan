@@ -1,0 +1,29 @@
+{
+  "doctype": "DocType",
+  "name": "Funding AI Review",
+  "module": "Business Plans",
+  "autoname": "hash",
+  "track_changes": 0,
+  "fields": [
+    {"fieldname":"application","label":"Application","fieldtype":"Link","options":"Funding Application","reqd":1,"in_list_view":1},
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1},
+    {"fieldname":"review_kind","label":"Review Type","fieldtype":"Select","options":"Requirement extraction\nEvidence review","reqd":1},
+    {"fieldname":"prompt_template","label":"Prompt Template","fieldtype":"Link","options":"AI Prompt Template"},
+    {"fieldname":"prompt_revision","label":"Prompt Revision","fieldtype":"Int"},
+    {"fieldname":"provider","label":"Provider","fieldtype":"Data"},
+    {"fieldname":"model","label":"Model","fieldtype":"Data"},
+    {"fieldname":"business_plan","label":"Business Plan","fieldtype":"Link","options":"Business Plan"},
+    {"fieldname":"plan_modified","label":"Plan Version Timestamp","fieldtype":"Datetime"},
+    {"fieldname":"forecast_revision","label":"Forecast Revision","fieldtype":"Link","options":"Forecast Revision"},
+    {"fieldname":"source_checked_at","label":"Sources Checked At","fieldtype":"Datetime"},
+    {"fieldname":"selected_files","label":"Selected Evidence IDs","fieldtype":"Long Text"},
+    {"fieldname":"result_json","label":"Review Results","fieldtype":"Long Text","reqd":1},
+    {"fieldname":"outcome","label":"Outcome","fieldtype":"Select","options":"Success\nManual research required\nProvider failure\nInvalid response","reqd":1}
+  ],
+  "permissions": [
+    {"role":"System Manager","read":1,"write":0,"create":1,"delete":0},
+    {"role":"Planning User","read":1,"write":0,"create":1,"delete":0},
+    {"role":"Pitch Author","read":1,"write":0,"create":1,"delete":0}
+  ],
+  "field_order": ["application","business_id","review_kind","prompt_template","prompt_revision","provider","model","business_plan","plan_modified","forecast_revision","source_checked_at","selected_files","result_json","outcome"]
+}

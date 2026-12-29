@@ -1,0 +1,38 @@
+{
+  "doctype": "DocType",
+  "name": "Validation Desk",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "workspace",
+      "label": "Workspace",
+      "fieldtype": "HTML"
+    }
+  ],
+  "field_order": [
+    "workspace"
+  ],
+  "track_changes": 1,
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Planning User",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "Pitch Author",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    }
+  ],
+  "issingle": 1
+}

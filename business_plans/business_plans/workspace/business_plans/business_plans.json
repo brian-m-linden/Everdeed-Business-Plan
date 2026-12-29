@@ -21,6 +21,23 @@
       "link_to": "Planning Desk"
     },
     {
+      "label": "Funding Desk",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Funding Desk"
+    },
+    {
+      "label": "EverDeed Validation",
+      "type": "Card Break",
+      "link_count": 1
+    },
+    {
+      "label": "Validation Desk",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Validation Desk"
+    },
+    {
       "label": "Business Plan",
       "type": "Link",
       "link_type": "DocType",

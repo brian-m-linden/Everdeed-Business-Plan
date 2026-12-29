@@ -1,0 +1,23 @@
+{
+  "doctype": "DocType",
+  "name": "Funding Requirement",
+  "module": "Business Plans",
+  "istable": 1,
+  "fields": [
+    {"fieldname":"requirement","label":"Requirement","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"requirement_type","label":"Type","fieldtype":"Select","options":"Required\nOptional\nConditional\nUnclear","default":"Required","reqd":1,"in_list_view":1},
+    {"fieldname":"confirmation","label":"Confirmation","fieldtype":"Select","options":"AI extracted · needs confirmation\nConfirmed by owner\nManual research required","default":"AI extracted · needs confirmation","reqd":1,"in_list_view":1},
+    {"fieldname":"applicability","label":"Applicability","fieldtype":"Select","options":"Not assessed\nApplies\nDoes not apply"},
+    {"fieldname":"evidence_status","label":"Evidence Status","fieldtype":"Select","options":"Not reviewed\nSupported\nPartly supported\nMissing\nConflict found\nOut of date","default":"Not reviewed","in_list_view":1},
+    {"fieldname":"source_record","label":"Official Source Snapshot","fieldtype":"Link","options":"Funding Source Record"},
+    {"fieldname":"source_quote","label":"Source Quote","fieldtype":"Small Text"},
+    {"fieldname":"source_location","label":"Source Location","fieldtype":"Data","description":"Page, section, heading or form question."},
+    {"fieldname":"source_url","label":"Source URL","fieldtype":"Data"},
+    {"fieldname":"retrieved_at","label":"Retrieved At","fieldtype":"Datetime"},
+    {"fieldname":"evidence","label":"Supporting Evidence","fieldtype":"Link","options":"Funding Evidence"},
+    {"fieldname":"owner","label":"Owner","fieldtype":"Link","options":"User"},
+    {"fieldname":"due_date","label":"Due Date","fieldtype":"Date"},
+    {"fieldname":"ai_note","label":"AI Review Note","fieldtype":"Small Text"}
+  ],
+  "field_order": ["requirement","requirement_type","confirmation","applicability","evidence_status","source_record","source_quote","source_location","source_url","retrieved_at","evidence","owner","due_date","ai_note"]
+}

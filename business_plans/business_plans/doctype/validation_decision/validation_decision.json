@@ -1,0 +1,94 @@
+{
+  "doctype": "DocType",
+  "name": "Validation Decision",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "validation",
+      "label": "Product Validation",
+      "fieldtype": "Link",
+      "options": "Product Validation",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "business_id",
+      "label": "Planning Business",
+      "fieldtype": "Link",
+      "options": "Planning Business",
+      "reqd": 1
+    },
+    {
+      "fieldname": "decision",
+      "label": "Decision",
+      "fieldtype": "Select",
+      "options": "Proceed\nRevise the opportunity\nContinue validation\nPause\nStop",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "recorded_at",
+      "label": "Recorded At",
+      "fieldtype": "Datetime",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "recorded_by",
+      "label": "Recorded By",
+      "fieldtype": "Link",
+      "options": "User",
+      "reqd": 1
+    },
+    {
+      "fieldname": "rationale",
+      "label": "Evidence and reasoning",
+      "fieldtype": "Text Editor",
+      "reqd": 1
+    },
+    {
+      "fieldname": "unresolved",
+      "label": "Important unknowns",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "next_review_date",
+      "label": "Review again on",
+      "fieldtype": "Date"
+    }
+  ],
+  "field_order": [
+    "validation",
+    "business_id",
+    "decision",
+    "recorded_at",
+    "recorded_by",
+    "rationale",
+    "unresolved",
+    "next_review_date"
+  ],
+  "track_changes": 1,
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Planning User",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "Pitch Author",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    }
+  ],
+  "autoname": "format:VD-{#####}",
+  "title_field": "decision"
+}

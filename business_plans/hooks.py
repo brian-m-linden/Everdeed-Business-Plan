@@ -37,3 +37,41 @@ has_permission = {
     )
 }
 doctype_js["Planning Desk"] = "public/js/planning.js"
+doctype_js["Funding Desk"] = "public/js/funding_desk.js"
+doctype_js["Validation Desk"] = "public/js/validation_desk.js"
+
+has_permission.update(
+    {
+        name: "business_plans.funding.has_permission"
+        for name in (
+            "Funding Organization", "Funding Channel", "Funding Application",
+            "Funding Evidence", "Funding Source Record", "Funding Activity",
+            "Funding AI Review", "Funding Package",
+        )
+    }
+)
+has_permission.update(
+    {
+        name: "business_plans.validation.has_permission"
+        for name in (
+            "Product Validation", "Validation Claim", "Validation Evidence",
+            "Validation Experiment", "Validation Decision", "Validation Review",
+        )
+    }
+)
+permission_query_conditions = {
+    "Funding Organization": "business_plans.funding.channel_query",
+    "Funding Channel": "business_plans.funding.channel_query",
+    "Funding Application": "business_plans.funding.permission_query",
+    "Funding Evidence": "business_plans.funding.permission_query",
+    "Funding Activity": "business_plans.funding.permission_query",
+    "Funding AI Review": "business_plans.funding.permission_query",
+    "Funding Package": "business_plans.funding.permission_query",
+    "Funding Source Record": "business_plans.funding.source_query",
+    "Product Validation": "business_plans.validation.permission_query",
+    "Validation Claim": "business_plans.validation.permission_query",
+    "Validation Evidence": "business_plans.validation.permission_query",
+    "Validation Experiment": "business_plans.validation.permission_query",
+    "Validation Decision": "business_plans.validation.permission_query",
+    "Validation Review": "business_plans.validation.permission_query",
+}

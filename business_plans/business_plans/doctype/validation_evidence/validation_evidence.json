@@ -1,0 +1,155 @@
+{
+  "doctype": "DocType",
+  "name": "Validation Evidence",
+  "module": "Business Plans",
+  "fields": [
+    {
+      "fieldname": "validation",
+      "label": "Product Validation",
+      "fieldtype": "Link",
+      "options": "Product Validation",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "business_id",
+      "label": "Planning Business",
+      "fieldtype": "Link",
+      "options": "Planning Business",
+      "reqd": 1
+    },
+    {
+      "fieldname": "question",
+      "label": "Question",
+      "fieldtype": "Select",
+      "options": "Who is affected?\nWhy does it matter?\nWhat outcomes do they want?\nWhat do they need?\nWhat is it worth?",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "claim",
+      "label": "Related claim",
+      "fieldtype": "Link",
+      "options": "Validation Claim"
+    },
+    {
+      "fieldname": "source_type",
+      "label": "Evidence type",
+      "fieldtype": "Select",
+      "options": "Founder experience\nSecondary research\nCustomer interview\nSurvey\nWorkflow observation\nProduct demonstration\nQuotation\nLetter of intent\nTechnical pilot\nPaid pilot\nPurchase agreement\nCompleted purchase\nRepeat purchase\nOther",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "evidence_date",
+      "label": "Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "source_name",
+      "label": "Source or organization",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "participant_role",
+      "label": "Participant role",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "participant_relationship",
+      "label": "Relationship to the problem",
+      "fieldtype": "Select",
+      "options": "Experiences it\nResponsible for resolving it\nUses the solution\nAuthorizes purchase\nReceives economic benefit\nAssumes adoption risk\nOther"
+    },
+    {
+      "fieldname": "direction",
+      "label": "What does it indicate?",
+      "fieldtype": "Select",
+      "options": "Supports\nContradicts\nMixed\nContext only",
+      "reqd": 1
+    },
+    {
+      "fieldname": "evidence_level",
+      "label": "Evidence level",
+      "fieldtype": "Select",
+      "options": "Observed\nReported\nDocumented\nCommercial commitment",
+      "reqd": 1
+    },
+    {
+      "fieldname": "summary",
+      "label": "Finding",
+      "fieldtype": "Small Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "quote",
+      "label": "Relevant exact wording",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "source_url",
+      "label": "Source URL",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "file",
+      "label": "Private supporting file",
+      "fieldtype": "Attach",
+      "description": "Files remain private and are scoped to this validation and Planning Business."
+    },
+    {
+      "fieldname": "sensitive",
+      "label": "Contains sensitive information",
+      "fieldtype": "Check"
+    },
+    {
+      "fieldname": "created_by",
+      "label": "Recorded By",
+      "fieldtype": "Link",
+      "options": "User"
+    }
+  ],
+  "field_order": [
+    "validation",
+    "business_id",
+    "question",
+    "claim",
+    "source_type",
+    "evidence_date",
+    "source_name",
+    "participant_role",
+    "participant_relationship",
+    "direction",
+    "evidence_level",
+    "summary",
+    "quote",
+    "source_url",
+    "file",
+    "sensitive",
+    "created_by"
+  ],
+  "track_changes": 1,
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Planning User",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "Pitch Author",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    }
+  ],
+  "autoname": "format:VE-{#####}",
+  "title_field": "summary"
+}

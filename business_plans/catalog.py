@@ -84,6 +84,18 @@ PROMPTS = {
         "Coach the owner on the supplied conversation. Cite their wording. Address clarity and conciseness, audience relevance, confidence conveyed through wording, differentiation and value, objections, accuracy against the plan and closing. Give specific improvements. Mark unobserved skills as such.",
         '{"feedback":"..."}',
     ),
+    "Funding requirements": (
+        "Extract only explicit funding application requirements from supplied official source text. Classify each as Required, Optional, Conditional or Unclear. Quote a contiguous passage exactly and identify its source URL and page, section or question. Do not infer missing requirements.",
+        '{"requirements":[{"requirement":"...","type":"Required","quote":"...","source_url":"...","location":"...","note":"..."}]}',
+    ),
+    "Funding review": (
+        "Compare confirmed requirements with only the supplied selected documents and linked business information. For each requirement return Supported, Partly supported, Missing, Conflict found or Out of date. Cite the selected evidence ID and exact text excerpt when present. Do not invent facts or claim a document satisfies a condition without evidence. Mark uncertainty and manual research needs with a concrete research task.",
+        '{"findings":[{"requirement_id":"...","status":"Supported","evidence_id":"...","evidence_quote":"...","note":"...","suggestion":"...","needs_research":false,"research_task":"..."}]}',
+    ),
+    "Validation review": (
+        "Challenge the five-question product validation using only the supplied claims and explicitly selected evidence. For each question, distinguish assumptions, reported statements, observed behavior, documented commitments and unknowns. Identify contradictions, evidence gaps, and a concrete next validation step. Use evidence IDs and exact quotes when citing. Never create simulated customers or imply AI analysis is customer evidence. Do not make the decision for the founder.",
+        '{"assessments":[{"question":"Who is affected?","status":"Evidence gap","evidence_ids":[],"evidence_quotes":[{"evidence_id":"...","quote":"..."}],"observations":"...","gaps":"...","next_step":"..."}],"contradictions":[{"evidence_ids":["..."],"evidence_quotes":[{"evidence_id":"...","quote":"..."}],"summary":"..."}],"commercial_reality":{"value_created":"...","willingness_to_pay":"...","delivery_costs":"...","sustainability_gaps":"..."}}',
+    ),
 }
 TYPES = {
     "Business Pitch Deck": "Deck",

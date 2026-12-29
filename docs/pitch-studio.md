@@ -33,7 +33,7 @@ Built-in public providers use fixed HTTPS endpoints. Every custom endpoint, incl
 
 Each provider connection has administrator-reported **Data Processing Location**, **Provider Retention Notice**, **Operator-managed Destination**, and provider terms URL fields. The author sees these details, the provider/model and selected context before the first AI request in a browser session. Unconfirmed location is described as potentially outside Canada. The app records the reported location and retention notice with AI usage, but does not verify provider claims.
 
-**AI Prompt Template** holds six pitch and eight planning prompts. Edit the instructions and permitted context, deactivate a feature or restore its default. Saving creates a new revision. The output shape and safety rules are enforced by the app.
+**AI Prompt Template** holds six pitch, eight planning, two funding and one validation prompt. Edit the instructions and permitted context, deactivate a feature or restore its default. Saving creates a new revision. The output shape and safety rules are enforced by the app.
 
 ## Site deployment
 

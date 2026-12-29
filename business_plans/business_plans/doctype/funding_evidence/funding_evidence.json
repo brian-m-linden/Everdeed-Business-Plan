@@ -1,0 +1,23 @@
+{
+  "doctype": "DocType",
+  "name": "Funding Evidence",
+  "module": "Business Plans",
+  "autoname": "format:FE-{#####}",
+  "title_field": "title",
+  "track_changes": 1,
+  "fields": [
+    {"fieldname":"title","label":"Document","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1},
+    {"fieldname":"category","label":"Document Type","fieldtype":"Select","options":"Financial statement\nTax document\nForecast\nBusiness registration\nMarket research\nQuotation or invoice\nContract or letter\nPitch material\nOther","default":"Other","reqd":1,"in_list_view":1},
+    {"fieldname":"description","label":"What this supports","fieldtype":"Small Text"},
+    {"fieldname":"period_covered","label":"Period Covered","fieldtype":"Data"},
+    {"fieldname":"file","label":"Private File","fieldtype":"Attach","reqd":1},
+    {"fieldname":"sensitive","label":"Contains Personal or Sensitive Financial Information","fieldtype":"Check","default":"0"}
+  ],
+  "permissions": [
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Planning User","read":1,"write":1,"create":1},
+    {"role":"Pitch Author","read":1,"write":1,"create":1}
+  ],
+  "field_order": ["title","business_id","category","description","period_covered","file","sensitive"]
+}
