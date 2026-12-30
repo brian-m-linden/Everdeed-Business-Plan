@@ -1,0 +1,19 @@
+{
+  "doctype": "DocType",
+  "name": "Coordination Request Event",
+  "module": "Business Plans",
+  "fields": [
+    {"fieldname":"request","label":"Coordination Request","fieldtype":"Link","options":"Coordination Request","reqd":1,"search_index":1},
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1,"search_index":1},
+    {"fieldname":"founder_id","label":"Founder","fieldtype":"Link","options":"User","reqd":1,"search_index":1},
+    {"fieldname":"event_type","label":"Event Type","fieldtype":"Select","options":"Request prepared\nFounder shared\nResponse received\nFollow-up\nResolution recorded\nRequest withdrawn","reqd":1,"in_list_view":1},
+    {"fieldname":"recorded_at","label":"Recorded At","fieldtype":"Datetime","reqd":1,"in_list_view":1},
+    {"fieldname":"details","label":"Details","fieldtype":"Long Text","reqd":1},
+    {"fieldname":"evidence_file","label":"Private Supporting File","fieldtype":"Attach"}
+  ],
+  "field_order": ["request","business_id","founder_id","event_type","recorded_at","details","evidence_file"],
+  "permissions": [{"role":"System Manager","read":1}],
+  "autoname": "hash",
+  "track_changes": 0,
+  "allow_rename": 0
+}

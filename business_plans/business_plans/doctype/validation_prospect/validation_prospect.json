@@ -1,0 +1,174 @@
+{
+  "doctype": "DocType",
+  "name": "Validation Prospect",
+  "module": "Business Plans",
+  "autoname": "format:VP-{#####}",
+  "title_field": "display_name",
+  "track_changes": 1,
+  "fields": [
+    {
+      "fieldname": "validation",
+      "label": "Product Validation",
+      "fieldtype": "Link",
+      "options": "Product Validation",
+      "reqd": 1
+    },
+    {
+      "fieldname": "business_id",
+      "label": "Planning Business",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "display_name",
+      "label": "Prospective Customer",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Data",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "job_title",
+      "label": "Role or Title",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "email",
+      "label": "Email",
+      "fieldtype": "Data",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "phone",
+      "label": "Phone",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "relationship",
+      "label": "Relationship to the problem",
+      "fieldtype": "Select",
+      "options": "Experiences the problem\nResponsible for resolving it\nWould use the solution\nAuthorizes purchase\nReceives economic benefit\nAssumes adoption risk\nOther"
+    },
+    {
+      "fieldname": "pipeline_stage",
+      "label": "Validation Relationship",
+      "fieldtype": "Select",
+      "options": "Identified\nContacting\nQualified\nNot pursuing",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "crm_section",
+      "label": "ERPNext CRM",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "consent_to_crm",
+      "label": "I am authorized to store this contact in this business\u2019s ERPNext CRM",
+      "fieldtype": "Check",
+      "description": "Required before creating an ERPNext Lead. Creating a CRM record does not email the person or make a sales commitment."
+    },
+    {
+      "fieldname": "consent_recorded_at",
+      "label": "Consent Recorded At",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "crm_owner",
+      "label": "ERPNext Lead Owner",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "erpnext_lead",
+      "label": "ERPNext Lead",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "erpnext_opportunity",
+      "label": "ERPNext Opportunity",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "erpnext_customer",
+      "label": "ERPNext Customer",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "crm_stage",
+      "label": "Current ERPNext CRM Stage",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "crm_last_synced_at",
+      "label": "CRM Last Checked",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "notes",
+      "label": "Notes",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "created_by",
+      "label": "Created By",
+      "fieldtype": "Link",
+      "options": "User"
+    }
+  ],
+  "field_order": [
+    "validation",
+    "business_id",
+    "display_name",
+    "organization",
+    "job_title",
+    "email",
+    "phone",
+    "relationship",
+    "pipeline_stage",
+    "crm_section",
+    "consent_to_crm",
+    "consent_recorded_at",
+    "crm_owner",
+    "erpnext_lead",
+    "erpnext_opportunity",
+    "erpnext_customer",
+    "crm_stage",
+    "crm_last_synced_at",
+    "notes",
+    "created_by"
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Planning User",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "Pitch Author",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    }
+  ]
+}

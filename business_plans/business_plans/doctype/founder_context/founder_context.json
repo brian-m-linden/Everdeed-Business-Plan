@@ -1,0 +1,17 @@
+{
+  "doctype": "DocType",
+  "name": "Founder Context",
+  "module": "Business Plans",
+  "fields": [
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1,"search_index":1},
+    {"fieldname":"founder_id","label":"Founder","fieldtype":"Link","options":"User","reqd":1,"search_index":1},
+    {"fieldname":"complete","label":"Intake Complete","fieldtype":"Check","read_only":1},
+    {"fieldname":"flow_version","label":"Flow Version","fieldtype":"Int","read_only":1},
+    {"fieldname":"payload","label":"Private Context and Active Flow","fieldtype":"Long Text","reqd":1,"hidden":1}
+  ],
+  "field_order": ["business_id","founder_id","complete","flow_version","payload"],
+  "permissions": [{"role":"System Manager","read":1}],
+  "autoname": "hash",
+  "allow_rename": 0,
+  "track_changes": 0
+}

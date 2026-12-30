@@ -27,6 +27,85 @@
       "in_list_view": 1
     },
     {
+      "fieldname": "lifecycle_stage",
+      "label": "Opportunity Stage",
+      "fieldtype": "Select",
+      "options": "Conceptualize\nProve\nBuild\nOperate",
+      "default": "Conceptualize",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "opportunity_state",
+      "label": "Opportunity State",
+      "fieldtype": "Select",
+      "options": "Active\nPaused\nStopped",
+      "default": "Active"
+    },
+    {
+      "fieldname": "engagement_section",
+      "label": "Founder Engagement",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "engagement_state",
+      "label": "Founder Engagement",
+      "fieldtype": "Select",
+      "options": "\nPart-time\nFull-time\nPaused\nShelved",
+      "description": "Independent of the opportunity's Conceptualize, Prove, Build or Operate stage."
+    },
+    {
+      "fieldname": "engagement_summary",
+      "label": "Engagement Context",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "engagement_owner",
+      "label": "Engagement Owner",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "engagement_review_date",
+      "label": "Engagement Review Date",
+      "fieldtype": "Date",
+      "read_only": 1
+    },
+    {
+      "fieldname": "status_title",
+      "label": "Conversational Status",
+      "fieldtype": "Data",
+      "description": "A short, honest description of where this opportunity is today. Do not use scores or claim more certainty than the evidence supports."
+    },
+    {
+      "fieldname": "current_work",
+      "label": "What We Are Working Out",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "evidence_summary",
+      "label": "What the Evidence Tells Us",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "uncertainty",
+      "label": "What Remains Unclear or Blocked",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "next_action",
+      "label": "A Sensible Next Step",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "operational_blockers",
+      "label": "Operational Setup Still Needed",
+      "fieldtype": "Small Text",
+      "description": "Use during Build or Operate to identify specific operational dependencies. This is guidance, not a required checklist."
+    },
+    {
       "fieldname": "opportunity_section",
       "label": "Opportunity",
       "fieldtype": "Section Break"
@@ -81,6 +160,19 @@
     "title",
     "business_id",
     "validation_stage",
+    "lifecycle_stage",
+    "opportunity_state",
+    "engagement_section",
+    "engagement_state",
+    "engagement_summary",
+    "engagement_owner",
+    "engagement_review_date",
+    "status_title",
+    "current_work",
+    "evidence_summary",
+    "uncertainty",
+    "next_action",
+    "operational_blockers",
     "opportunity_section",
     "opportunity",
     "target_group",

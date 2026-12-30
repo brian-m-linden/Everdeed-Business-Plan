@@ -12,7 +12,9 @@ Everdeed Business Plans helps owners turn a plan into a living management tool: 
 - **Get ready to talk about it.** Pitch Studio helps create editable decks, elevator pitches and informal practice scripts from the plan. Rehearse conversations and refine your message.
 - **Turn the plan into work.** With ERPNext installed, review plan sections, actions and milestones, then create either an ongoing business Project or a time-bounded initiative with Tasks.
 - **Keep funding work together.** Funding Desk tracks application stages, official requirements, private evidence, follow-ups and frozen submission packages with source-backed AI review.
-- **Validate the opportunity.** EverDeed Validation organizes customer claims, real evidence, practical tests and owner decisions around five commercial questions.
+- **Validate the opportunity.** EverDeed Validation organizes customer claims, evidence, practical tests and owner decisions around five commercial questions. Compare the alternatives customers already use under **Who is affected?** AI can review the founder's notes against selected evidence without treating suggestions as facts. Prospects can move into ERPNext CRM and stay linked as Leads become Opportunities or Customers.
+- **Keep the founder in the plan.** The required **The Founder Is a Person** section turns time, capital, funding timing, personal priorities and unknowns into expandable win requirements. When a route becomes unworkable, AI can suggest a new one from the founder's private context. The founder reviews the suggestion before applying it, and accepted reorganizations retain a clear before-and-after history.
+- **Let opportunities keep moving at a human pace.** Part-time, full-time, paused and shelved engagement states are independent of lifecycle stage. A founder can return to an opportunity without losing its evidence or decisions, and can reorganize a blocked requirement while keeping protected time and capital boundaries authoritative.
 
 Financial calculations stay deterministic. AI is optional and can help draft or review material without directly changing approved financial figures. ERPNext Project conversion is also optional; selected work becomes a one-time snapshot, ready for assignment and follow-up in ERPNext.
 
@@ -35,6 +37,7 @@ After installation, assign **Pitch Author** to authors and open a saved **Busine
 ## Learn more
 
 - [Planning Desk, forecasting and ERPNext Project conversion](docs/planning.md)
+- [Founder Capacity and Program Coordination](docs/planning.md#founder-capacity-and-program-coordination)
 - [Pitch Studio and AI deployment guide](docs/pitch-studio.md)
 - [Funding Desk application workflow and AI source checks](docs/funding-desk.md)
 - [EverDeed Validation framework and evidence practice](docs/everdeed-validation.md)

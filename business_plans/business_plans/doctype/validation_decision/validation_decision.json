@@ -47,9 +47,38 @@
       "reqd": 1
     },
     {
+      "fieldname": "supporting_evidence",
+      "label": "Evidence Supporting This Decision",
+      "fieldtype": "Small Text",
+      "description": "Name the evidence records or findings that support the decision."
+    },
+    {
+      "fieldname": "contradictory_evidence",
+      "label": "Evidence That Challenges It",
+      "fieldtype": "Small Text",
+      "description": "Record contradictory findings with the same care as supporting evidence."
+    },
+    {
       "fieldname": "unresolved",
       "label": "Important unknowns",
       "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "accepted_risks",
+      "label": "Risks We Are Accepting for Now",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "dependencies",
+      "label": "Dependencies and People to Follow Up With",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "destination_stage",
+      "label": "Move This Opportunity To",
+      "fieldtype": "Select",
+      "options": "\nConceptualize\nProve\nBuild\nOperate",
+      "description": "Optional. This records a deliberate stage transition and does not certify readiness."
     },
     {
       "fieldname": "next_review_date",
@@ -64,7 +93,12 @@
     "recorded_at",
     "recorded_by",
     "rationale",
+    "supporting_evidence",
+    "contradictory_evidence",
     "unresolved",
+    "accepted_risks",
+    "dependencies",
+    "destination_stage",
     "next_review_date"
   ],
   "track_changes": 1,

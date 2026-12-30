@@ -31,6 +31,26 @@ If the supervisor already runs the long queue, restart it instead of starting an
 
 1. Give creators the **Pitch Author** role. Give additional team members **Planning User** and assign their business roles in **Team**. These assignments are separate so a site user gains no financial access from the Desk role alone.
 2. Search Desk for **Planning Desk**. Choose **New plan**. Select startup or established, a framework, industry and jurisdiction. For an established business use the first month of your historical series. Select CAD, USD, GBP, EUR, JPY or KWD and the first month of your fiscal year. No exchange conversion is applied.
+
+### The Founder Is a Person
+
+Every Planning Desk user completes this required intake for each Planning Business before using its planning tabs. Record available time, startup capital and protected funds, when business income or funding may be needed, personal priorities the business must respect, and the important unknowns with a next step for checking them. Estimates are acceptable. Unknown answers remain visible and become work to investigate. The intake is private to the signed-in founder within that business.
+
+The five answers create expandable win requirements with tasks and clear evidence of progress. Mark a task **Working** or **Met** as the work moves forward. If a task cannot be met, choose **Can’t meet · reorganize** and explain the constraint. Business Plans shows the exact private context going to the configured AI destination, including reported location and retention details. AI proposes tasks for that flow point. Review and apply the route to save it; cancelling leaves the existing flow unchanged. If AI is unavailable, the founder can create a replacement route manually.
+
+Each applied reorganization records the trigger, reason, the founder-context snapshot used, prior and new flow snapshots, AI provider, model and prompt revision where applicable. Completed tasks remain in the history, while replaced open tasks are marked superseded. Updating intake answers preserves the current task route and asks the founder to review it. They can confirm that the existing route still fits or reorganize a task that no longer does.
+
+### Founder Capacity and Program Coordination
+
+Planning Desk keeps **Time** and **Administrative effort** visible as two capacity indicators. They use the available weekly hours already recorded in **The Founder Is a Person** and actual activities entered for the selected period. Expected work is shown separately; unrecorded activity is never inferred. Administrative effort is a subset of total time, not an additional amount. Open **Founder Capacity & Coordination** to compare expected and actual commitments, inspect consumption by activity, commitment, opportunity, organization, program or category, and review potential duplicate work. Matching work keys identify a possible reuse opportunity and do not assign fault.
+
+Capacity activities, commitments, supporting files, requests and history are private to their founder and Planning Business. Organization and program profiles record participation requirements, expected commitments, available services, coordination contacts and official sources. Formal cooperating organizations complete the required contact and resolution details during profile onboarding. Profiles provide shared reference information; they do not report founder activity to an organization.
+
+Use **Coordination Requests** to record a clarification, assistance request, schedule change, accommodation, reporting consolidation, commitment change or concern. Add founder-recorded responses and resolutions to keep the history together. Business Plans does not contact organizations or governing bodies.
+
+To share information, create a **Coordination Summary**, select the intended organization, program and planning artifacts, choose whether to include capacity and commitments, review the generated snapshot, and confirm consent. The summary is frozen with a hash and downloaded for the founder to review and share. Only commitments associated with the selected recipient are included. No summary is sent automatically. Detailed source records can be exported from the founder's account on request.
+
+Run `bench --site SITE execute tests.site_coordination` on a disposable Frappe v16 site after migration to verify period indicators, activity attribution, duplicate-work signals, consent parsing, recipient-scoped commitments, frozen exports and request history.
 3. Review the template and optional illustrative figures. Copying a business you own inherits its current model and calendar. The new copy has independent records, membership, periods and budgets.
 4. Use **Open business plan** to edit the sections. The library contains blank Traditional and Lean frameworks and three historical [SBA examples](https://www.sba.gov/document/support-sample-business-plans/). Financial scenarios are original examples and should be replaced with the owner's estimates. See the [source manifest](../business_plans_library/sources.txt). No Canadian template content ships with this version.
 5. Use **Drivers** to edit a line, add a driver or override monthly totals. Blank cells use calculated values. The grey figures and drill-down show the last saved calculation. Save a revision to recalculate before changing business or leaving. Use **Opening & rates** for opening balances, reserve, credit limit, annual loan and credit rates, tax estimate, settlement defaults and forward horizon.
@@ -94,4 +114,4 @@ cd sites
 ../env/bin/python < ../apps/business_plans/tests/site_prediction.py
 ```
 
-For the optional ERPNext integration, also run `site_optional_erpnext.py` on a Frappe-only site named `plain.local`, and run `site_erpnext_project.py` and `site_erpnext_accounting.py` on a site named `erp.local` with ERPNext installed. These checks cover Project conversion, task mapping, ledger preview, source-change detection, repeated sync and the no-ERPNext path.
+For the optional ERPNext integrations, also run `site_optional_erpnext.py` and `site_engagement.py` on a Frappe-only site named `plain.local`, and run `site_erpnext_project.py`, `site_erpnext_accounting.py` and `site_erpnext_crm.py` on a site named `erp.local` with ERPNext installed. These checks cover Project conversion, task mapping, ledger preview, source-change detection, repeated sync, the prospect-to-Lead handoff, all founder engagement transitions, shared founder resource limits, same-state task reorganization and the no-ERPNext path.

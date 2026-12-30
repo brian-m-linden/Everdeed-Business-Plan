@@ -1,0 +1,27 @@
+{
+  "doctype": "DocType",
+  "name": "Validation Alternative",
+  "module": "Business Plans",
+  "fields": [
+    {"fieldname":"validation","label":"Product Validation","fieldtype":"Link","options":"Product Validation","reqd":1,"in_list_view":1},
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1},
+    {"fieldname":"alternative_name","label":"What are they using?","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"alternative_type","label":"Kind of alternative","fieldtype":"Select","options":"Direct competitor\nIndirect solution\nCurrent workaround\nInternal or in-house solution\nDo nothing","reqd":1,"in_list_view":1},
+    {"fieldname":"customer_group","label":"Who uses it?","fieldtype":"Small Text"},
+    {"fieldname":"why_chosen","label":"Why do they choose or keep it?","fieldtype":"Small Text"},
+    {"fieldname":"solves","label":"What does it already solve for them?","fieldtype":"Small Text"},
+    {"fieldname":"tradeoffs","label":"Where does it fall short or cost them?","fieldtype":"Small Text"},
+    {"fieldname":"price_or_cost","label":"Known price, cost or commitment","fieldtype":"Small Text"},
+    {"fieldname":"evidence","label":"Supporting validation evidence","fieldtype":"Link","options":"Validation Evidence","description":"Link a recorded source. Evidence can also be selected explicitly when requesting AI analysis."},
+    {"fieldname":"created_by","label":"Recorded By","fieldtype":"Link","options":"User"}
+  ],
+  "field_order": ["validation","business_id","alternative_name","alternative_type","customer_group","why_chosen","solves","tradeoffs","price_or_cost","evidence","created_by"],
+  "track_changes": 1,
+  "permissions": [
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1},
+    {"role":"Planning User","read":1,"write":1,"create":1},
+    {"role":"Pitch Author","read":1,"write":1,"create":1}
+  ],
+  "autoname": "format:VA-{#####}",
+  "title_field": "alternative_name"
+}

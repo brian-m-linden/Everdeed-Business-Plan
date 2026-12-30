@@ -1,0 +1,22 @@
+{
+  "doctype": "DocType",
+  "name": "Support Program",
+  "module": "Business Plans",
+  "fields": [
+    {"fieldname":"program_name","label":"Program","fieldtype":"Data","reqd":1,"in_list_view":1,"search_index":1},
+    {"fieldname":"organization","label":"Organization","fieldtype":"Link","options":"Support Organization","reqd":1,"in_list_view":1},
+    {"fieldname":"description","label":"About the Program","fieldtype":"Small Text"},
+    {"fieldname":"participation_requirements","label":"Participation Requirements","fieldtype":"Long Text"},
+    {"fieldname":"expected_commitments","label":"Expected Commitments","fieldtype":"Long Text"},
+    {"fieldname":"available_services","label":"Available Services and Support","fieldtype":"Long Text"},
+    {"fieldname":"coordination_contact","label":"Program Contact","fieldtype":"Data"},
+    {"fieldname":"coordination_email","label":"Program Contact Email","fieldtype":"Data"},
+    {"fieldname":"official_sources","label":"Official Information Sources","fieldtype":"Long Text","description":"One official source URL per line."},
+    {"fieldname":"profile_status","label":"Profile Status","fieldtype":"Select","options":"Draft\nReady\nInactive","default":"Draft","in_list_view":1}
+  ],
+  "field_order": ["program_name","organization","description","participation_requirements","expected_commitments","available_services","coordination_contact","coordination_email","official_sources","profile_status"],
+  "permissions": [{"role":"System Manager","read":1,"write":1,"create":1,"delete":1}],
+  "autoname": "hash",
+  "track_changes": 1,
+  "allow_rename": 0
+}

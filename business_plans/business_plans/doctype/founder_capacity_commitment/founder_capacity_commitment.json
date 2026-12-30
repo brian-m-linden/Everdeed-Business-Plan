@@ -1,0 +1,27 @@
+{
+  "doctype": "DocType",
+  "name": "Founder Capacity Commitment",
+  "module": "Business Plans",
+  "fields": [
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1,"search_index":1},
+    {"fieldname":"founder_id","label":"Founder","fieldtype":"Link","options":"User","reqd":1,"search_index":1},
+    {"fieldname":"commitment","label":"Commitment","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"organization","label":"Support Organization","fieldtype":"Link","options":"Support Organization","reqd":1,"in_list_view":1},
+    {"fieldname":"program","label":"Support Program","fieldtype":"Link","options":"Support Program"},
+    {"fieldname":"category","label":"Administrative Category","fieldtype":"Data"},
+    {"fieldname":"participation_requirement","label":"Requirement or Agreement","fieldtype":"Long Text"},
+    {"fieldname":"expected_minutes","label":"Expected Minutes per Period","fieldtype":"Int","default":0},
+    {"fieldname":"period","label":"Expected Period","fieldtype":"Select","options":"One-time\nWeekly\nMonthly\nQuarterly","default":"Monthly"},
+    {"fieldname":"due_date","label":"Next Due Date","fieldtype":"Date"},
+    {"fieldname":"expected_outcome","label":"Expected Outcome or Benefit","fieldtype":"Small Text"},
+    {"fieldname":"status","label":"Status","fieldtype":"Select","options":"Considering\nAccepted\nActive\nCompleted\nWithdrawn","default":"Considering","in_list_view":1},
+    {"fieldname":"evidence_doctype","label":"Supporting Evidence Type","fieldtype":"Link","options":"DocType"},
+    {"fieldname":"evidence_name","label":"Supporting Evidence","fieldtype":"Dynamic Link","options":"evidence_doctype"},
+    {"fieldname":"notes","label":"Founder Notes","fieldtype":"Small Text"}
+  ],
+  "field_order": ["business_id","founder_id","commitment","organization","program","category","participation_requirement","expected_minutes","period","due_date","expected_outcome","status","evidence_doctype","evidence_name","notes"],
+  "permissions": [{"role":"System Manager","read":1}],
+  "autoname": "hash",
+  "track_changes": 1,
+  "allow_rename": 0
+}

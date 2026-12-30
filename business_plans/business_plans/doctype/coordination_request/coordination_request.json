@@ -1,0 +1,22 @@
+{
+  "doctype": "DocType",
+  "name": "Coordination Request",
+  "module": "Business Plans",
+  "fields": [
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1,"search_index":1},
+    {"fieldname":"founder_id","label":"Founder","fieldtype":"Link","options":"User","reqd":1,"search_index":1},
+    {"fieldname":"organization","label":"Support Organization","fieldtype":"Link","options":"Support Organization","reqd":1,"in_list_view":1},
+    {"fieldname":"program","label":"Support Program","fieldtype":"Link","options":"Support Program"},
+    {"fieldname":"request_type","label":"Request Type","fieldtype":"Select","options":"Clarification\nAssistance\nRescheduling\nAccommodation\nConsolidate reporting\nChange commitments\nResolve concern\nOther","reqd":1,"in_list_view":1},
+    {"fieldname":"subject","label":"What would help?","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"details","label":"Request Details","fieldtype":"Long Text","reqd":1},
+    {"fieldname":"desired_outcome","label":"Desired Outcome","fieldtype":"Small Text"},
+    {"fieldname":"status","label":"Status","fieldtype":"Select","options":"Draft\nReady to Share\nShared by Founder\nResponse Received\nResolved\nWithdrawn","default":"Draft","in_list_view":1},
+    {"fieldname":"next_follow_up","label":"Next Follow-up Date","fieldtype":"Date"}
+  ],
+  "field_order": ["business_id","founder_id","organization","program","request_type","subject","details","desired_outcome","status","next_follow_up"],
+  "permissions": [{"role":"System Manager","read":1}],
+  "autoname": "hash",
+  "track_changes": 1,
+  "allow_rename": 0
+}

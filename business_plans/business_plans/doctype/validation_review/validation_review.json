@@ -19,6 +19,12 @@
       "reqd": 1
     },
     {
+      "fieldname": "alternative",
+      "label": "Compared Alternative",
+      "fieldtype": "Link",
+      "options": "Validation Alternative"
+    },
+    {
       "fieldname": "review_type",
       "label": "Review Type",
       "fieldtype": "Data",
@@ -71,6 +77,7 @@
   "field_order": [
     "validation",
     "business_id",
+    "alternative",
     "review_type",
     "provider",
     "model",

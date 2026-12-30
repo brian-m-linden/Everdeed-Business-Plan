@@ -1,0 +1,28 @@
+{
+  "doctype": "DocType",
+  "name": "Founder Flow Reorganization",
+  "module": "Business Plans",
+  "fields": [
+    {"fieldname":"context_id","label":"Founder Context","fieldtype":"Link","options":"Founder Context","reqd":1,"search_index":1},
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1,"search_index":1},
+    {"fieldname":"founder_id","label":"Founder","fieldtype":"Link","options":"User","reqd":1,"search_index":1},
+    {"fieldname":"event_number","label":"Event Number","fieldtype":"Int","reqd":1,"in_list_view":1},
+    {"fieldname":"trigger_point","label":"Flow Point","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"trigger_task","label":"Task","fieldtype":"Data","reqd":1},
+    {"fieldname":"reason","label":"Why the previous route could not be met","fieldtype":"Long Text","reqd":1},
+    {"fieldname":"rationale","label":"Why this route was chosen","fieldtype":"Long Text","reqd":1},
+    {"fieldname":"previous_flow","label":"Previous Flow Snapshot","fieldtype":"Long Text","reqd":1,"hidden":1},
+    {"fieldname":"new_flow","label":"New Flow Snapshot","fieldtype":"Long Text","reqd":1,"hidden":1},
+    {"fieldname":"context_snapshot","label":"Founder Context Snapshot","fieldtype":"Long Text","reqd":1,"hidden":1},
+    {"fieldname":"provider","label":"AI Provider","fieldtype":"Data"},
+    {"fieldname":"model","label":"AI Model","fieldtype":"Data"},
+    {"fieldname":"prompt_revision","label":"Prompt Revision","fieldtype":"Int"},
+    {"fieldname":"recorded_at","label":"Recorded At","fieldtype":"Datetime","reqd":1,"in_list_view":1},
+    {"fieldname":"recorded_by","label":"Recorded By","fieldtype":"Link","options":"User","reqd":1}
+  ],
+  "field_order": ["context_id","business_id","founder_id","event_number","trigger_point","trigger_task","reason","rationale","previous_flow","new_flow","context_snapshot","provider","model","prompt_revision","recorded_at","recorded_by"],
+  "permissions": [{"role":"System Manager","read":1}],
+  "autoname": "hash",
+  "allow_rename": 0,
+  "track_changes": 0
+}

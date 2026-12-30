@@ -155,11 +155,17 @@
   async function desk(frm) {
     frm.disable_save();
     const root = frm.fields_dict.workbench.$wrapper;
-    let cat = await api("catalog"),
+      let cat = await api("catalog"),
       id = frm.bp_id || cat.businesses[0]?.id,
       state,
+      founderContext,
+      capacityBoard,
       tab = "Overview",
       model;
+    const founderApi = async (method, args = {}) =>
+      (await frappe.call({ method: "business_plans.founder_context." + method, args, freeze: true })).message;
+    const coordinationApi = async (method, args = {}) =>
+      (await frappe.call({ method: "business_plans.coordination." + method, args, freeze: true })).message;
     let actions = {};
     const bind = (name, label, fn, primary = false) => {
       actions[name] = fn;
@@ -172,6 +178,15 @@
         b && !b.legacy
           ? await api("view", { business_id: id, revision })
           : null;
+      founderContext = b && !b.legacy
+        ? await founderApi("get_context", { business_id: id })
+        : null;
+      capacityBoard = null;
+      if (founderContext?.complete) {
+        try { capacityBoard = await coordinationApi("board", { business_id:id }); }
+        catch (_) { capacityBoard = null; }
+      }
+      if (!founderContext?.complete) tab = "The Founder Is a Person";
       model = state?.model;
       draw();
     };
@@ -1045,6 +1060,189 @@
       });
       dialog.show();
     }
+    const founderPoints = ["Time", "Money", "Funding", "Personal priorities", "Unknowns"];
+    const founderStyle = `<style>.bp-founder{max-width:1120px;padding:20px 0 40px;color:#263e38}.bp-founder h2{font-size:28px;letter-spacing:-.025em;margin:3px 0 7px}.bp-founder h3{margin:24px 0 8px}.bp-founder-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:23px 25px;border:1px solid #d9e8df;border-radius:18px;background:linear-gradient(120deg,#edf7f1,#f7f4e9)}.bp-founder-hero p{margin:0;color:#62766d}.bp-founder-kicker{text-transform:uppercase;font-size:11px;letter-spacing:.09em;font-weight:700;color:#548272}.bp-founder-flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0}.bp-founder-node{display:flex;align-items:center;gap:8px;padding:9px 12px;background:#fff;border:1px solid #dce8df;border-radius:12px}.bp-founder-node span,.bp-founder-index{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e7f2eb;color:#316653;font-size:12px;font-weight:700}.bp-founder-flow>b{color:#9aafa4}.bp-founder-context{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin:16px 0}.bp-founder-context>div{min-width:0;background:#f7faf7;border:1px solid #e0eae2;border-radius:11px;padding:12px}.bp-founder-context strong,.bp-founder-context span{display:block}.bp-founder-context strong{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#688076;margin-bottom:5px}.bp-founder-context span{white-space:pre-wrap;overflow-wrap:anywhere}.bp-founder-requirement{border:1px solid #dce8df;border-radius:13px;padding:12px 15px;margin:9px 0;background:#fff}.bp-founder-requirement>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}.bp-founder-requirement>summary::-webkit-details-marker{display:none}.bp-founder-requirement>summary strong,.bp-founder-requirement>summary small{display:block}.bp-founder-requirement>summary small{color:#71847b;margin-top:3px}.bp-founder-task{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-top:1px solid #edf1ed;padding:12px 0}.bp-founder-task p{margin:5px 0}.bp-founder-task.is-archived{opacity:.65}.bp-founder-status{display:inline-block;margin-left:8px;padding:3px 8px;border-radius:20px;background:#edf5ef;color:#42735e;font-size:11px}.bp-founder-actions{display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0}.bp-founder-history{margin-top:24px}.bp-founder-event{border:1px solid #dce8df;border-radius:11px;padding:11px;margin:8px 0}.bp-founder-event summary{cursor:pointer}.bp-founder-event pre{white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:700px){.bp-founder-hero{align-items:flex-start;flex-direction:column}.bp-founder-task{flex-direction:column}.bp-founder-actions{width:100%}}</style>`;
+    const founderAnswers = () => founderContext?.answers || {};
+    const intake = () => {
+      const a = founderAnswers(), t = a.time || {}, m = a.money || {}, f = a.funding || {}, p = a.priorities || {}, u = a.unknowns || {};
+      const section = (label) => ({ fieldtype: "Section Break", label });
+      const certainty = (key, label, current) => pick(key, label, ["Known", "Estimate", "Unknown"], current || "Unknown");
+      const fields = [
+        section("Time · How much time can this business realistically use?"),
+        certainty("time_certainty", "How certain are you?", t.certainty),
+        field("time_hours", "Available hours each week · leave blank if unknown", "Float", null, t.hours_per_week),
+        field("time_constraints", "Schedule constraints or things this work needs to fit around", "Small Text", null, t.constraints, true),
+        field("time_next_step", "If unknown, how will you find out?", "Small Text", null, t.next_step),
+        section("Money · What capital is available, and what needs protection?"),
+        certainty("money_certainty", "How certain are you?", m.certainty),
+        field("currency", "Currency", "Data", null, m.currency || state.currency || "CAD", true),
+        field("capital_available", "Capital available to the business · leave blank if unknown", "Currency", null, m.available_capital),
+        field("capital_protected", "Amount that must remain protected · leave blank if unknown", "Currency", null, m.protected_capital),
+        field("capital_notes", "What does this estimate include or leave out?", "Small Text", null, m.notes),
+        field("money_next_step", "If unknown, how will you find out?", "Small Text", null, m.next_step),
+        section("Funding or income · When might the business need more money?"),
+        certainty("funding_certainty", "How certain are you?", f.certainty),
+        field("funding_when", "Date or milestone when funding or business income may be needed", "Data", null, f.needed_by),
+        field("funding_amount", "Amount · leave blank if unknown", "Currency", null, f.amount),
+        field("funding_purpose", "What would the money support?", "Small Text", null, f.purpose),
+        field("funding_next_step", "If unknown, how will you find out?", "Small Text", null, f.next_step),
+        section("Personal priorities · What must the business respect?"),
+        field("priorities", "Responsibilities, income, health, time, or other boundaries to protect", "Small Text", null, p.protected, true),
+        field("priorities_next_step", "How will you revisit this when circumstances change?", "Small Text", null, p.next_step),
+        section("Unknowns · What remains unclear, and what will you do next?"),
+        field("unknowns", "What do you still need to find out? It is okay to say you cannot identify a major unknown yet.", "Small Text", null, u.items, true),
+        field("unknowns_next_step", "A practical next step for checking those unknowns", "Small Text", null, u.next_step, true),
+      ];
+      frappe.confirm(
+        "<h4>Before we plan the business, let’s understand what it has to fit around.</h4><p>Your available time, money, funding timeline, and personal priorities shape which steps are practical and what risks are acceptable. This required intake gives the tool real context for its planning guidance. It is planning context, not a judgment of your commitment or chances.</p><p>Use estimates when needed. If something is unknown, record how you will find out; the tool will turn that into a task.</p>",
+        () => ask(founderContext?.complete ? "Update The Founder Is a Person" : "The Founder Is a Person · required intake", fields, async v => {
+          try {
+            await founderApi("save_intake", { business_id: id, values: JSON.stringify({ answers: {
+              time: { certainty: v.time_certainty, hours_per_week: v.time_hours, constraints: v.time_constraints, next_step: v.time_next_step },
+              money: { certainty: v.money_certainty, currency: v.currency, available_capital: v.capital_available, protected_capital: v.capital_protected, notes: v.capital_notes, next_step: v.money_next_step },
+              funding: { certainty: v.funding_certainty, needed_by: v.funding_when, amount: v.funding_amount, purpose: v.funding_purpose, next_step: v.funding_next_step },
+              priorities: { protected: v.priorities, next_step: v.priorities_next_step },
+              unknowns: { items: v.unknowns, next_step: v.unknowns_next_step },
+            } }) });
+            tab = "The Founder Is a Person";
+            await reload();
+          } catch (error) {
+            frappe.msgprint({ title: "Intake needs a little more detail", message: e(error.message || "Complete all five areas. Unknowns need a next step."), indicator: "orange" });
+          }
+        }, "Save founder context"),
+      );
+    };
+    const applyRoute = async (task, reason, signature, proposal, provider = "", providerModel = "", promptRevision = 0, policySignature = "") => {
+      const args = {
+        business_id: id, task_id: task.id, reason, context_signature: signature,
+        proposal: JSON.stringify(proposal),
+      };
+      const method = provider ? "apply_reorganization" : "apply_manual_reorganization";
+      if (provider) Object.assign(args, { provider, model: providerModel, prompt_revision: promptRevision, policy_signature: policySignature });
+      await founderApi(method, args);
+      frappe.show_alert({ message: "The flow has a new route. Its previous version is in the reorganization history.", indicator: "green" });
+      await reload();
+    };
+    const manualRoute = (task, reason, signature) => {
+      ask("Plan a route around this constraint", [
+        field("rationale", "Why is this route workable?", "Small Text", null, "", true),
+        field("title", "Next task", "Data", null, "", true),
+        field("details", "What should happen?", "Small Text", null, "", true),
+        field("evidence", "What will show progress?", "Small Text", null, "", true),
+      ], async v => {
+        try { await applyRoute(task, reason, signature, { rationale: v.rationale, tasks: [{ title: v.title, details: v.details, evidence_of_progress: v.evidence }], remaining_unknowns: [], risks: [] }); }
+        catch (error) { frappe.msgprint({ title: "Could not reorganize the flow", message: e(error.message || "Review the route and try again."), indicator: "orange" }); }
+      }, "Apply new route");
+    };
+    const reorganize = task => ask("What makes this task unworkable?", [
+      field("reason", "Describe the constraint or what changed", "Small Text", null, "", true),
+    ], async v => {
+      let info;
+      try { info = await founderApi("reorganization_disclosure", { business_id: id, task_id: task.id, reason: v.reason }); }
+      catch (error) {
+        try {
+          const manual = await founderApi("manual_reorganization_context", { business_id: id, task_id: task.id, reason: v.reason });
+          frappe.confirm("AI route suggestions are unavailable right now. Nothing has changed. Would you like to plan and record a new route yourself?", () => manualRoute(task, v.reason, manual.context_signature));
+        } catch (manualError) { frappe.msgprint({ title: "Could not prepare a new route", message: e(manualError.message || "Review the task and try again."), indicator: "orange" }); }
+        return;
+      }
+      const known = info.context_to_send;
+      frappe.confirm(
+        `<p><strong>This AI request uses your private founder context:</strong></p><ul>${(info.selected_fields || []).map(x => `<li>${e(x)}</li>`).join("")}</ul>${details(known)}<p><strong>Provider:</strong> ${e(info.provider)} / ${e(info.model)}<br><strong>Destination:</strong> ${e(info.destination)}<br><strong>Reported processing location:</strong> ${e(info.data_residency || "Not confirmed")}<br><strong>Retention:</strong> ${e(info.retention_notice || "Not confirmed")}<br><strong>Operator-managed:</strong> ${info.operator_managed ? "Yes" : "No / not confirmed"}${info.provider_terms_url ? `<br><strong>Provider terms:</strong> ${e(info.provider_terms_url)}` : ""}</p><p>AI will suggest tasks for this flow point. It will not update your answers or apply a route for you. Continue?</p>`,
+        async () => {
+          let result;
+          try { result = await founderApi("propose_reorganization", { business_id: id, task_id: task.id, reason: v.reason, policy_signature: info.policy_signature }); }
+          catch (error) { result = { ok: false, message: error.message }; }
+          if (!result?.ok) {
+            let manual;
+            try { manual = await founderApi("manual_reorganization_context", { business_id: id, task_id: task.id, reason: v.reason }); }
+            catch (error) { frappe.msgprint({ title: "Could not prepare a new route", message: e(error.message || "Review the task and try again."), indicator: "orange" }); return; }
+            frappe.confirm(`<p>${e(result?.message || "AI could not suggest a route.")}</p><p>Nothing changed. You can plan a route manually.</p>`, () => manualRoute(task, v.reason, manual.context_signature));
+            return;
+          }
+          const p = result.proposal;
+          const tasks = p.tasks.map(x => `<li><strong>${e(x.title)}</strong><br>${e(x.details)}<br><span class="text-muted">Progress: ${e(x.evidence_of_progress)}</span></li>`).join("");
+          const unknowns = p.remaining_unknowns?.length ? `<p><strong>Still unknown:</strong> ${p.remaining_unknowns.map(e).join(" · ")}</p>` : "";
+          const risks = p.risks?.length ? `<p><strong>Consider:</strong> ${p.risks.map(e).join(" · ")}</p>` : "";
+          frappe.confirm(`<p><strong>Suggested route · ${e(info.flow_point)}</strong></p><p>${e(p.rationale)}</p><ol>${tasks}</ol>${unknowns}${risks}<p>Review this suggestion. Applying it records the previous route, this route, and the AI prompt details in your history.</p>`, async () => {
+            try { await founderApi("apply_reorganization", { business_id: id, task_id: task.id, reason: v.reason, context_signature: result.context_signature, policy_signature: result.policy_signature, proposal: JSON.stringify(p), provider: result.provider, model: result.model, prompt_revision: result.prompt_revision }); await reload(); }
+            catch (error) { frappe.msgprint({ title: "Route needs a fresh review", message: e(error.message || "The founder context changed. Request a new suggestion."), indicator: "orange" }); }
+          });
+        },
+      );
+    }, "Find another route");
+    const updateFounderTask = task => frappe.prompt([
+      pick("status", "Task status", ["Working", "Met"], task.status === "Working" ? "Working" : "Met"),
+      field("evidence", "What did you do or what shows progress? Required when marking Met.", "Small Text", null, task.progress_note || ""),
+    ], async v => {
+      try { await founderApi("update_task", { business_id: id, task_id: task.id, status: v.status, evidence: v.evidence || "" }); await reload(); }
+      catch (error) { frappe.msgprint({ title: "Could not update the task", message: e(error.message || "Review the task and try again."), indicator: "orange" }); }
+    }, "Update win requirement", "Save");
+    const confirmFounderFlow = async () => {
+      try { await founderApi("confirm_current_flow", { business_id: id }); await reload(); }
+      catch (error) { frappe.msgprint({ title: "Could not record the review", message: e(error.message || "Review the current flow and try again."), indicator: "orange" }); }
+    };
+    const founderSection = () => {
+      const ctx = founderContext;
+      if (!ctx?.complete) return `${founderStyle}<section class="bp-founder"><div class="bp-founder-hero"><div><div class="bp-founder-kicker">A required starting point</div><h2>The Founder Is a Person</h2><p>Before we plan the business, let’s understand what it has to fit around.</p></div></div><p>Your time, available capital, funding timeline, and personal priorities shape which steps are workable. This intake gives the tool that context so it can help you plan within real boundaries. It is required because a plan that ignores those boundaries can put the founder and the business under avoidable pressure.</p><p>Use estimates where you need them. Unknown is a useful answer when you include a next step for finding out. Your answers and task flow are private to your account within this Planning Business.</p><div class="bp-founder-flow">${founderPoints.map((x, i) => `<div class="bp-founder-node"><span>${i + 1}</span><strong>${e(x)}</strong></div>`).join('<b aria-hidden="true">→</b>')}</div><p class="text-muted">You’ll expand each point into practical win requirements. If a route becomes unworkable, AI can suggest a new route grounded in your context; you review it before it is applied and the change is recorded.</p>${bind("founder_intake", "Begin the required intake", intake, true)}</section>`;
+      const answers = ctx.answers || {};
+      const summary = [
+        ["Time", answers.time?.certainty === "Unknown" ? `Unknown · ${answers.time?.next_step || "follow-up not recorded"}` : `${answers.time?.hours_per_week ?? "—"} hours/week · ${answers.time?.constraints || "constraints not recorded"}`],
+        ["Money", answers.money?.certainty === "Unknown" ? `Unknown · ${answers.money?.next_step || "follow-up not recorded"}` : `${answers.money?.available_capital ?? "—"} ${answers.money?.currency || ""} available · ${answers.money?.protected_capital ?? "—"} protected`],
+        ["Funding or income", answers.funding?.certainty === "Unknown" ? `Unknown · ${answers.funding?.next_step || "follow-up not recorded"}` : `${answers.funding?.needed_by || "timing not recorded"} · ${answers.funding?.amount ?? "—"} ${answers.money?.currency || ""}`],
+        ["Personal priorities", answers.priorities?.protected || "Not recorded"],
+        ["Unknowns", answers.unknowns?.items || "Not recorded"],
+      ];
+      const requirements = (ctx.requirements || []).map((r, i) => {
+        const tasks = (r.tasks || []).map(task => `<div class="bp-founder-task ${task.active ? "" : "is-archived"}"><div><strong>${e(task.title)}</strong><span class="bp-founder-status">${e(task.status)}</span><p>${e(task.details || "")}</p><p class="text-muted"><strong>Progress looks like:</strong> ${e(task.evidence_of_progress || "Not specified")}</p>${task.progress_note ? `<p class="text-muted"><strong>Recorded:</strong> ${e(task.progress_note)}</p>` : ""}${task.reason ? `<p class="text-muted"><strong>Constraint:</strong> ${e(task.reason)}</p>` : ""}</div>${task.active ? `<div class="bp-founder-actions">${task.status !== "Met" ? bind("founder_task_" + task.id, "Update task", () => updateFounderTask(task)) : ""}${task.status !== "Met" ? bind("founder_block_" + task.id, "Can’t meet · reorganize", () => reorganize(task)) : ""}</div>` : ""}</div>`).join("");
+        return `<details class="bp-founder-requirement" ${i === 0 ? "open" : ""}><summary><span class="bp-founder-index">${i + 1}</span><span><strong>${e(r.title)}</strong><small>${e(r.point)} · ${(r.tasks || []).filter(t => t.active && t.status !== "Met").length} open tasks</small></span></summary><p>${e(r.grounding || "")}</p>${tasks}</details>`;
+      }).join("");
+      const events = (ctx.events || []).map(event => `<details class="bp-founder-event"><summary>Flow reorganization ${e(event.event_number)} · ${e(event.trigger_point)} · ${e(event.recorded_at)} · ${e(event.provider ? `${event.provider} / ${event.model} · prompt v${event.prompt_revision}` : "Founder-created")}</summary><p><strong>Task that could not be met:</strong> ${e(event.trigger_task)}</p><p><strong>What changed:</strong> ${e(event.reason)}</p><p><strong>Why this route:</strong> ${e(event.rationale)}</p><details><summary>Previous flow snapshot</summary>${details(JSON.parse(event.previous_flow || "[]"))}</details><details><summary>New flow snapshot</summary>${details(JSON.parse(event.new_flow || "[]"))}</details><details><summary>Founder context used</summary>${details(JSON.parse(event.context_snapshot || "{}"))}</details></details>`).join("");
+      const contextReviews = (ctx.flow_reviews || []).map(r => `<li>${e(r.recorded_at)} · ${e(r.decision)} · intake ${e(r.intake_revision)} / flow ${e(r.flow_version)}</li>`).join("");
+      return `${founderStyle}<section class="bp-founder"><div class="bp-founder-hero"><div><div class="bp-founder-kicker">Your circumstances shape the route</div><h2>The Founder Is a Person</h2><p>Five connected flow points turn your real boundaries into practical win requirements.</p></div>${bind("founder_edit", "Update intake", intake)}</div><div class="bp-founder-flow">${founderPoints.map((x, i) => `<div class="bp-founder-node"><span>${i + 1}</span><strong>${e(x)}</strong></div>`).join('<b aria-hidden="true">→</b>')}</div><div class="bp-founder-context">${summary.map(([k, v]) => `<div><strong>${e(k)}</strong><span>${e(v)}</span></div>`).join("")}</div>${ctx.flow_needs_review ? `<div class="alert alert-warning"><strong>Your context has changed since this route was last reviewed.</strong> Current tasks are preserved. Review the route against your updated circumstances, then keep it or reorganize a task that no longer fits. ${bind("founder_keep_route", "I reviewed it · keep this route", confirmFounderFlow)}</div>` : ""}<p class="text-muted">This is your personal planning context. Updating an answer does not rewrite the flow. Mark a task <em>Can’t meet · reorganize</em> when the route is no longer workable; AI will suggest alternatives using the context shown here. Nothing changes until you apply the reviewed route.</p><h3>Win requirements</h3><p class="text-muted">Each requirement expands into manageable tasks and what progress looks like. Completed work stays recorded when a route changes.</p>${requirements}<section class="bp-founder-history"><h3>Reorganization history</h3>${events || `<p class="text-muted">No reorganizations yet. If a task becomes unworkable, its previous route and the accepted new route will be preserved here.</p>`}${contextReviews ? `<details><summary>Founder route reviews</summary><ul>${contextReviews}</ul></details>` : ""}</section></section>`;
+    };
+    const downloadCoordination = (filename, content) => {
+      const blob = new Blob([content], { type: "application/json;charset=utf-8" });
+      const link = document.createElement("a"), url = URL.createObjectURL(blob);
+      link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url);
+    };
+    const loadCoordinationPanel = async (start, end, breakdownBy = "organization") => {
+      const target = root.find("[data-coordination-panel]");
+      if (!target.length) return;
+      let data;
+      try { data = await coordinationApi("board", { business_id: id, start, end }); }
+      catch (error) { target.html(`<div class="alert alert-warning">${e(error.message || "Capacity and coordination records are unavailable.")}</div>`); return; }
+      const ind = data.indicators, hours = n => `${(Number(n || 0) / 60).toFixed(1)} h`, capacityKnown = ind.available_minutes !== null;
+      const bar = (title, text, percent, note) => `<article class="bp-capacity-meter"><div><strong>${e(title)}</strong><span>${e(text)}</span></div><div class="bp-capacity-track" role="meter" aria-label="${e(title)}" aria-valuenow="${percent ?? 0}" aria-valuemin="0" aria-valuemax="100"><i style="width:${percent ?? 0}%"></i></div><small>${e(note)}</small></article>`;
+      const timeText = capacityKnown ? `${hours(ind.time_minutes)} recorded of ${hours(ind.available_minutes)} available in this period` : "Available hours not recorded";
+      const timeNote = capacityKnown ? `${hours(ind.time_remaining_minutes)} remain based on tracked time · ${hours(ind.expected_minutes)} expected activities in this period` : `${hours(ind.expected_minutes)} expected activities in this period · add available hours in The Founder Is a Person to compare`;
+      const adminNote = capacityKnown ? `Administrative minutes are shown against ${hours(ind.available_minutes)} available in this period.` : "Add available hours in The Founder Is a Person to compare this activity with your capacity.";
+      const orgNames = Object.fromEntries(data.organizations.map(x => [x.name, x.organization_name]));
+      const programNames = Object.fromEntries(data.programs.map(x => [x.name, x.program_name]));
+      const activityRows = data.activities.map(x => ({date:x.activity_date, area:x.resource_area, category:x.category, activity:x.activity, minutes:x.minutes, organization:x.organization_name, program:x.program_name, opportunity:x.opportunity || "", benefit:x.benefit_observed || "", capacity_returned:x.capacity_returned_minutes, development_time_displaced:x.displaced_development_minutes}));
+      const expectedRows = data.expected_activities.map(x => ({date:x.activity_date, area:x.resource_area, category:x.category, activity:x.activity, expected_minutes:x.minutes, organization:orgNames[x.organization] || "", program:programNames[x.program] || ""}));
+      const commitmentRows = data.commitments.map(x => ({commitment:x.commitment, organization:orgNames[x.organization] || "", program:programNames[x.program] || "", status:x.status, expected_per_period:x.expected_minutes, expected_minutes_this_period:x.expected_minutes_for_period ?? "not comparable", actual_minutes_recorded:x.actual_minutes_recorded, variance_minutes:x.variance_minutes ?? "not comparable", comparison_basis:x.comparison_basis, next_due:x.due_date || ""}));
+      const breakdown = data.breakdowns[breakdownBy] || data.breakdowns.organization;
+      const breakdownRows = breakdown.rows.map(x => ({item:x.item, time:x.time_minutes, administrative_effort:x.administrative_minutes, returned:x.capacity_returned_minutes, business_development_displaced:x.displaced_development_minutes, activities:x.activity_count}));
+      const requestsHtml = data.requests.map(x => `<details class="bp-coord-card"><summary>${e(x.subject)} · ${e(x.request_type)} · ${e(x.status)}</summary><p>${e(x.details)}</p>${x.desired_outcome ? `<p><strong>Desired outcome:</strong> ${e(x.desired_outcome)}</p>` : ""}<div class="bp-coord-history">${x.events.map(ev => `<p><strong>${e(ev.event_type)}</strong> · ${e(ev.recorded_at)}<br>${e(ev.details)}</p>`).join("")}</div>${bind("coord_event_" + x.name, "Record a response or follow-up", () => ask("Add to coordination request", [pick("event_type", "What happened?", ["Founder shared", "Response received", "Follow-up", "Resolution recorded", "Request withdrawn"], "Response received"), field("details", "Record the response, follow-up or resolution", "Small Text", null, "", true), field("next_follow_up", "Next follow-up date", "Date")], async values => { await coordinationApi("record_request_event", { name:x.name, ...values }); draw(); }, "Record event"))}</details>`).join("") || `<p class="text-muted">No coordination requests yet. Requests stay private until you share them yourself.</p>`;
+      const summaryRows = data.summaries.map(x => `<article class="bp-coord-card"><strong>${e(orgNames[x.organization] || x.organization)} · ${e(x.summary_date)}</strong><p class="text-muted">Frozen summary · ${e(x.snapshot_hash.slice(0, 16))}…</p>${bind("coord_export_" + x.name, "Export this summary and selected records", async () => { const out = await coordinationApi("export_summary", { name:x.name, detailed:1 }); downloadCoordination(out.filename, out.content); })}</article>`).join("") || `<p class="text-muted">No summaries have been created.</p>`;
+      const summaryAction = () => ask("Create a shareable coordination summary", [
+        field("organization", "Recipient organization", "Link", "Support Organization", null, true), field("program", "Program (optional)", "Link", "Support Program"),
+        field("period_start", "Period from", "Date", null, data.period_start, true), field("period_end", "Period through", "Date", null, data.period_end, true),
+        field("include_capacity", "Include the two capacity indicators", "Check", null, 1), field("include_commitments", "Include current commitments and their actuals", "Check", null, 1),
+        field("include_business_progress", "Include the business progress note below", "Check"), field("business_progress", "Current business progress", "Small Text"),
+        field("requested_assistance", "Assistance requested", "Small Text"), field("outstanding_dependencies", "Outstanding dependencies", "Small Text"),
+        field("consolidation_opportunities", "Work that could be consolidated or reused", "Small Text"), field("proposed_commitment_adjustments", "Proposed commitment adjustments", "Small Text"),
+        field("business_plan", "Business plan (optional)", "Link", "Business Plan"), field("forecast_revision", "Forecast revision (optional)", "Link", "Forecast Revision"),
+        field("opportunity", "Validation opportunity (optional)", "Link", "Product Validation"), field("evidence", "Evidence record (optional)", "Link", "Validation Evidence"), field("pitch_deck", "Pitch deck (optional)", "Link", "Business Pitch Deck"),
+        field("consent_confirmed", "I approve creating a shareable copy of only the selections above. It will not be sent automatically.", "Check", null, 0, true)
+      ], async values => {
+        const artifacts = [["Business Plan", values.business_plan], ["Forecast Revision", values.forecast_revision], ["Product Validation", values.opportunity], ["Validation Evidence", values.evidence], ["Business Pitch Deck", values.pitch_deck]].filter(x => x[1]).map(x => ({doctype:x[0], name:x[1]}));
+        try { const out = await coordinationApi("create_summary", { business_id:id, values:JSON.stringify({...values, selected_artifacts:artifacts}) }); downloadCoordination(`EverDeed-Coordination-Summary-${out.name}.json`, JSON.stringify(out.snapshot, null, 2)); frappe.msgprint("Your frozen coordination summary was downloaded. Business Plans did not send it to the organization."); draw(); }
+        catch (error) { frappe.msgprint({ title:"Could not create summary", message:e(error.message || "Review the selected records and consent."), indicator:"orange" }); }
+      }, "Create and export");
+      target.html(`<style>.bp-capacity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bp-capacity-meter,.bp-coord-card{min-width:0;background:var(--card-bg);border:1px solid var(--border-color);border-radius:12px;padding:14px;margin:8px 0}.bp-capacity-meter strong,.bp-capacity-meter span{display:block}.bp-capacity-meter span{margin-top:4px}.bp-capacity-track{height:10px;border-radius:12px;background:var(--subtle-fg);overflow:hidden;margin:12px 0 7px}.bp-capacity-track i{display:block;height:100%;background:#258270;border-radius:12px}.bp-coord-history{border-top:1px solid var(--border-color);margin-top:10px;padding-top:4px}.bp-coord-history p{overflow-wrap:anywhere}.bp-coord-actions{display:flex;gap:8px;flex-wrap:wrap}.bp-coord-note{margin:12px 0;padding:12px;border-left:3px solid #65a28a;background:var(--subtle-fg)}@media(max-width:700px){.bp-capacity-grid{grid-template-columns:1fr}}</style><div class="bp-coord"><div class="bp-coord-note">Capacity is based on your recorded available hours and the activities entered for this period. Unrecorded work is not inferred. Nothing here is sent to a support organization automatically.</div><div class="bp-capacity-grid">${bar("Time", timeText, ind.time_used_percent, timeNote)}${bar("Administrative effort", `${hours(ind.administrative_minutes)} recorded in this period`, ind.administrative_percent_of_available, adminNote)}</div><p class="text-muted">Selected period: ${e(data.period_start)} to ${e(data.period_end)}. Time includes all actual activity; administrative effort is a subset. Expected activities remain separate.</p><p class="text-muted">${hours(ind.capacity_returned_minutes)} of founder capacity recorded as returned through support · ${hours(ind.displaced_development_minutes)} of business development time recorded as displaced.</p><div class="bp-coord-actions">${bind("coord_period", "Change period", () => ask("Choose a capacity period", [field("start", "From", "Date", null, data.period_start, true), field("end", "Through", "Date", null, data.period_end, true)], x => loadCoordinationPanel(x.start, x.end, breakdownBy)))}${bind("coord_breakdown", "Choose breakdown", () => ask("Explore recorded capacity by", [pick("dimension", "Group by", ["activity", "commitment", "opportunity", "organization", "program", "category"], breakdownBy)], x => loadCoordinationPanel(data.period_start, data.period_end, x.dimension)))}${bind("coord_activity", "Record capacity activity", () => ask("Record an expected or actual activity", [field("activity_date", "Date", "Date", null, frappe.datetime.get_today(), true), pick("record_type", "Record type", ["Expected", "Actual"], "Actual"), pick("resource_area", "Capacity area", ["Time", "Administrative Effort"], "Time"), field("category", "Category", "Data", null, "", true), field("activity", "Activity or work item", "Small Text", null, "", true), field("minutes", "Minutes", "Int", null, 0, true), field("organization", "Support organization", "Link", "Support Organization"), field("program", "Support program", "Link", "Support Program"), field("commitment", "Related commitment", "Link", "Founder Capacity Commitment"), field("opportunity", "Related opportunity", "Link", "Product Validation"), field("work_item_key", "Comparable work item key", "Data"), field("evidence_doctype", "Evidence type", "Link", "DocType"), field("evidence_name", "Evidence record", "Dynamic Link", "evidence_doctype"), field("evidence_file", "Private supporting file", "Attach"), field("benefit_observed", "Benefit or outcome observed", "Small Text"), field("capacity_returned_minutes", "Founder capacity returned (minutes)", "Int", null, 0), field("displaced_development_minutes", "Business development time displaced (minutes)", "Int", null, 0), field("source_notes", "Source and context", "Small Text")], async v => { await coordinationApi("add_activity", {business_id:id, values:JSON.stringify(v)}); draw(); }, "Save activity"))}${bind("coord_commitment", "Add a commitment", () => ask("Record a support commitment", [field("commitment", "Commitment", "Data", null, "", true), field("organization", "Support organization", "Link", "Support Organization", null, true), field("program", "Program", "Link", "Support Program"), field("category", "Administrative category", "Data"), field("participation_requirement", "Requirement or agreement", "Small Text"), field("expected_minutes", "Expected minutes per period", "Int", null, 0), pick("period", "Expected period", ["One-time", "Weekly", "Monthly", "Quarterly"], "Monthly"), field("due_date", "Next due date", "Date"), field("expected_outcome", "Expected outcome or benefit", "Small Text"), pick("status", "Status", ["Considering", "Accepted", "Active", "Completed", "Withdrawn"], "Considering"), field("notes", "Founder notes", "Small Text")], async v => { await coordinationApi("add_commitment", {business_id:id, values:JSON.stringify(v)}); draw(); }, "Save commitment"))}${bind("coord_update_commitment", "Update commitment status", () => ask("Update a founder-owned commitment", [field("record_name", "Commitment record", "Link", "Founder Capacity Commitment", null, true), pick("status", "Status", ["Considering", "Accepted", "Active", "Completed", "Withdrawn"], "Considering")], async values => { await coordinationApi("update_commitment", {name:values.record_name, values:JSON.stringify({status:values.status})}); draw(); }, "Save status"))}${bind("coord_request", "Create coordination request", () => ask("Create a private coordination request", [field("organization", "Support organization", "Link", "Support Organization", null, true), field("program", "Program", "Link", "Support Program"), pick("request_type", "What would help?", ["Clarification", "Assistance", "Rescheduling", "Accommodation", "Consolidate reporting", "Change commitments", "Resolve concern", "Other"], "Clarification"), field("subject", "Request subject", "Data", null, "", true), field("details", "Request details", "Small Text", null, "", true), field("desired_outcome", "Desired outcome", "Small Text"), field("next_follow_up", "Follow-up date", "Date")], async v => { await coordinationApi("add_request", {business_id:id, values:JSON.stringify(v)}); draw(); }, "Save request"))}${bind("coord_summary", "Create coordination summary", summaryAction)}${bind("coord_org_profiles", "Organization profiles", () => frappe.set_route("List", "Support Organization"))}${bind("coord_program_profiles", "Program profiles", () => frappe.set_route("List", "Support Program"))}</div><h4>Capacity by ${e(breakdown.label.toLowerCase())}</h4>${table(breakdownRows, ["item", "time", "administrative_effort", "returned", "business_development_displaced", "activities"])}<h4>Commitments · expected and actual</h4>${table(commitmentRows, ["commitment", "organization", "program", "status", "expected_per_period", "expected_minutes_this_period", "actual_minutes_recorded", "variance_minutes", "comparison_basis", "next_due"])}<h4>Possible duplicated administrative work</h4>${data.possible_overlaps.length ? data.possible_overlaps.map(x => `<details class="bp-coord-card"><summary>Possible overlap · ${e(x.work_item_key)} · ${e(x.organizations.join(", "))}</summary><p>Recorded across different organizations for ${e(x.possible_overlap_minutes)} minutes. Review the underlying entries to confirm whether work can be reused.</p>${details(x.records)}</details>`).join("") : `<p class="text-muted">No matching administrative work keys across organizations in this period. A match signals a coordination opportunity to review; it does not infer a problem.</p>`}<details><summary>Actual capacity activity · ${activityRows.length}</summary>${table(activityRows, ["date", "area", "category", "activity", "minutes", "organization", "program", "opportunity", "benefit", "capacity_returned", "development_time_displaced"])}</details><details><summary>Expected activity · ${expectedRows.length}</summary>${table(expectedRows, ["date", "area", "category", "activity", "expected_minutes", "organization", "program"])}</details><h4>Coordination requests</h4>${requestsHtml}<h4>Shareable coordination summaries</h4><p class="text-muted">Each summary is frozen with your consent and downloaded for you to review and share. No organization or funder is contacted from this screen.</p>${summaryRows}<details><summary>Cooperating organization profile onboarding</summary><p>Profiles document requirements, services, commitments, contacts and official sources so founders and advisors can coordinate from the same information. Formal cooperating organization profiles must include their contact, resolution pathway and official sources before they can be marked ready.</p><p>${bind("coord_org_profiles2", "Review organization profiles", () => frappe.set_route("List", "Support Organization"))} ${bind("coord_program_profiles2", "Review program profiles", () => frappe.set_route("List", "Support Program"))}</p></details></div>`);
+    };
     function draw() {
       actions = {};
       const b = cat.businesses.find((x) => x.id === id);
@@ -1075,12 +1273,12 @@
         owner = role === "Owner",
         editor = owner || role === "Planner",
         read = role === "Reader";
-      let tabs = ["Overview", "Statements", "Cash"];
-      if (!read) tabs.push("Scenarios", "Approvals", "Reviews");
-      if (editor) tabs.push("Drivers", "Actuals", "Prediction");
-      if (owner) tabs.push("Team", "AI advisor");
-      if (!tabs.includes(tab)) tab = "Overview";
-      if (owner)
+      let tabs = founderContext?.complete ? ["Overview", "The Founder Is a Person", "Founder Capacity & Coordination", "Statements", "Cash"] : ["The Founder Is a Person"];
+      if (founderContext?.complete && !read) tabs.push("Scenarios", "Approvals", "Reviews");
+      if (founderContext?.complete && editor) tabs.push("Drivers", "Actuals", "Prediction");
+      if (founderContext?.complete && owner) tabs.push("Team", "AI advisor");
+      if (!tabs.includes(tab)) tab = founderContext?.complete ? "Overview" : "The Founder Is a Person";
+      if (owner && founderContext?.complete)
         h +=
           '<div class="bar">' +
           bind("open", "Open business plan", () =>
@@ -1124,6 +1322,11 @@
             (state.revision || "Published"),
         ) +
         "</p>";
+      if (capacityBoard?.capacity) {
+        const metrics = capacityBoard.indicators;
+        const timeStrip = metrics.available_minutes == null ? "Available hours not recorded" : `${e((metrics.time_remaining_minutes / 60).toFixed(1))} hours available in this period after recorded work`;
+        h += `<div class="bp-capacity-strip" aria-label="Founder capacity indicators" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid var(--border-color);border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--subtle-fg)"><span><strong>Time</strong> ${e(timeStrip)}</span><span><strong>Administrative effort</strong> ${e((metrics.administrative_minutes / 60).toFixed(1))} hours recorded in this period</span>${bind("capacity_open", "Capacity details", () => { tab = "Founder Capacity & Coordination"; draw(); })}</div>`;
+      }
       const stats = (obj) =>
         '<div class="stats">' +
         Object.entries(obj)
@@ -1139,7 +1342,14 @@
           )
           .join("") +
         "</div>";
-      if (tab === "Overview") {
+      if (tab === "The Founder Is a Person") {
+        h += founderSection();
+      } else if (tab === "Founder Capacity & Coordination") {
+        h += '<div data-coordination-panel><p class="text-muted">Loading founder capacity and coordination records…</p></div>';
+        root.html(h + "</section>");
+        loadCoordinationPanel();
+        return;
+      } else if (tab === "Overview") {
         const budget =
           state.records?.["Planning Budget"]
             .filter((x) => x.stage === "Approved")

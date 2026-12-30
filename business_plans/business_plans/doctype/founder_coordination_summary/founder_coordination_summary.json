@@ -1,0 +1,21 @@
+{
+  "doctype": "DocType",
+  "name": "Founder Coordination Summary",
+  "module": "Business Plans",
+  "fields": [
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1,"search_index":1},
+    {"fieldname":"founder_id","label":"Founder","fieldtype":"Link","options":"User","reqd":1,"search_index":1},
+    {"fieldname":"organization","label":"Recipient Organization","fieldtype":"Link","options":"Support Organization","reqd":1,"in_list_view":1},
+    {"fieldname":"program","label":"Recipient Program","fieldtype":"Link","options":"Support Program"},
+    {"fieldname":"summary_date","label":"Summary Date","fieldtype":"Datetime","reqd":1,"in_list_view":1},
+    {"fieldname":"consent_confirmed","label":"Founder Explicitly Approved Shareable Copy","fieldtype":"Check","reqd":1},
+    {"fieldname":"consent_text","label":"Consent Record","fieldtype":"Small Text","reqd":1},
+    {"fieldname":"snapshot_hash","label":"Snapshot SHA-256","fieldtype":"Data","reqd":1},
+    {"fieldname":"snapshot","label":"Frozen Coordination Summary","fieldtype":"Long Text","reqd":1,"hidden":1}
+  ],
+  "field_order": ["business_id","founder_id","organization","program","summary_date","consent_confirmed","consent_text","snapshot_hash","snapshot"],
+  "permissions": [{"role":"System Manager","read":1}],
+  "autoname": "hash",
+  "track_changes": 0,
+  "allow_rename": 0
+}

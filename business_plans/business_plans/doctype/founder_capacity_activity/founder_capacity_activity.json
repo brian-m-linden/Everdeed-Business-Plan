@@ -1,0 +1,32 @@
+{
+  "doctype": "DocType",
+  "name": "Founder Capacity Activity",
+  "module": "Business Plans",
+  "fields": [
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1,"search_index":1},
+    {"fieldname":"founder_id","label":"Founder","fieldtype":"Link","options":"User","reqd":1,"search_index":1},
+    {"fieldname":"activity_date","label":"Activity Date","fieldtype":"Date","reqd":1,"in_list_view":1},
+    {"fieldname":"record_type","label":"Record Type","fieldtype":"Select","options":"Expected\nActual","reqd":1,"default":"Actual","in_list_view":1},
+    {"fieldname":"resource_area","label":"Capacity Area","fieldtype":"Select","options":"Time\nAdministrative Effort","reqd":1,"in_list_view":1},
+    {"fieldname":"category","label":"Category","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"activity","label":"Activity or Work Item","fieldtype":"Small Text","reqd":1},
+    {"fieldname":"minutes","label":"Minutes","fieldtype":"Int","reqd":1},
+    {"fieldname":"organization","label":"Support Organization","fieldtype":"Link","options":"Support Organization"},
+    {"fieldname":"program","label":"Support Program","fieldtype":"Link","options":"Support Program"},
+    {"fieldname":"commitment","label":"Related Commitment","fieldtype":"Link","options":"Founder Capacity Commitment"},
+    {"fieldname":"opportunity","label":"Related Opportunity","fieldtype":"Link","options":"Product Validation"},
+    {"fieldname":"work_item_key","label":"Comparable Work Item","fieldtype":"Data","description":"Use the same short key when two organizations ask for the same administrative work."},
+    {"fieldname":"evidence_doctype","label":"Evidence Type","fieldtype":"Link","options":"DocType"},
+    {"fieldname":"evidence_name","label":"Evidence Record","fieldtype":"Dynamic Link","options":"evidence_doctype"},
+    {"fieldname":"evidence_file","label":"Private Supporting File","fieldtype":"Attach"},
+    {"fieldname":"benefit_observed","label":"Benefit or Outcome Observed","fieldtype":"Small Text"},
+    {"fieldname":"capacity_returned_minutes","label":"Founder Capacity Returned (Minutes)","fieldtype":"Int","default":0},
+    {"fieldname":"displaced_development_minutes","label":"Business Development Time Displaced (Minutes)","fieldtype":"Int","default":0},
+    {"fieldname":"source_notes","label":"Source and Context","fieldtype":"Small Text"}
+  ],
+  "field_order": ["business_id","founder_id","activity_date","record_type","resource_area","category","activity","minutes","organization","program","commitment","opportunity","work_item_key","evidence_doctype","evidence_name","evidence_file","benefit_observed","capacity_returned_minutes","displaced_development_minutes","source_notes"],
+  "permissions": [{"role":"System Manager","read":1}],
+  "autoname": "hash",
+  "track_changes": 0,
+  "allow_rename": 0
+}

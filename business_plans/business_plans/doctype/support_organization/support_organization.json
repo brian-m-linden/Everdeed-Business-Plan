@@ -1,0 +1,24 @@
+{
+  "doctype": "DocType",
+  "name": "Support Organization",
+  "module": "Business Plans",
+  "fields": [
+    {"fieldname":"organization_name","label":"Organization","fieldtype":"Data","reqd":1,"unique":1,"in_list_view":1,"search_index":1},
+    {"fieldname":"organization_type","label":"Organization Type","fieldtype":"Select","options":"Mentor organization\nEducation provider\nIncubator or accelerator\nFunder\nGovernment program administrator\nLender\nProfessional service provider\nOther","reqd":1,"in_list_view":1},
+    {"fieldname":"description","label":"About the Organization","fieldtype":"Small Text"},
+    {"fieldname":"governing_organizations","label":"Governing or Oversight Organizations","fieldtype":"Small Text"},
+    {"fieldname":"funding_organizations","label":"Funding Organizations","fieldtype":"Small Text"},
+    {"fieldname":"coordination_contact","label":"Coordination Contact","fieldtype":"Data"},
+    {"fieldname":"coordination_email","label":"Coordination Email","fieldtype":"Data"},
+    {"fieldname":"coordination_phone","label":"Coordination Phone","fieldtype":"Data"},
+    {"fieldname":"resolution_path","label":"Contact and Resolution Pathways","fieldtype":"Small Text"},
+    {"fieldname":"official_sources","label":"Official Information Sources","fieldtype":"Long Text","description":"One official source URL per line."},
+    {"fieldname":"formal_cooperation","label":"Formal Cooperating Organization","fieldtype":"Check","default":0},
+    {"fieldname":"profile_status","label":"Profile Status","fieldtype":"Select","options":"Draft\nReady\nInactive","default":"Draft","in_list_view":1}
+  ],
+  "field_order": ["organization_name","organization_type","description","governing_organizations","funding_organizations","coordination_contact","coordination_email","coordination_phone","resolution_path","official_sources","formal_cooperation","profile_status"],
+  "permissions": [{"role":"System Manager","read":1,"write":1,"create":1,"delete":1}],
+  "autoname": "hash",
+  "track_changes": 1,
+  "allow_rename": 0
+}

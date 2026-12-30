@@ -1,0 +1,24 @@
+{
+  "doctype": "DocType",
+  "name": "Founder Opportunity Plan",
+  "module": "Business Plans",
+  "fields": [
+    {"fieldname":"validation","label":"Product Validation","fieldtype":"Link","options":"Product Validation","reqd":1,"unique":1,"search_index":1},
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1,"search_index":1},
+    {"fieldname":"founder_id","label":"Founder","fieldtype":"Link","options":"User","reqd":1,"search_index":1},
+    {"fieldname":"hours_per_week","label":"Hours Allocated per Week","fieldtype":"Float"},
+    {"fieldname":"currency","label":"Capital Currency","fieldtype":"Data"},
+    {"fieldname":"new_capital_limit","label":"Maximum New Capital Exposure","fieldtype":"Currency","options":"currency"},
+    {"fieldname":"funding_dependency","label":"Funding Dependency","fieldtype":"Small Text"},
+    {"fieldname":"recommended_next_action","label":"Private Engagement Next Action","fieldtype":"Small Text"},
+    {"fieldname":"review_date","label":"Review Date","fieldtype":"Date"},
+    {"fieldname":"resumption_conditions","label":"Resumption Conditions","fieldtype":"Long Text"},
+    {"fieldname":"flow_version","label":"Win Flow Version","fieldtype":"Int"},
+    {"fieldname":"flow","label":"Opportunity Win Flow","fieldtype":"Long Text","reqd":1,"hidden":1}
+  ],
+  "field_order": ["validation","business_id","founder_id","hours_per_week","currency","new_capital_limit","funding_dependency","recommended_next_action","review_date","resumption_conditions","flow_version","flow"],
+  "permissions": [{"role":"System Manager","read":1}],
+  "autoname": "hash",
+  "allow_rename": 0,
+  "track_changes": 0
+}

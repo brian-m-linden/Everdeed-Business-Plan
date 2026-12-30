@@ -55,7 +55,30 @@ has_permission.update(
         name: "business_plans.validation.has_permission"
         for name in (
             "Product Validation", "Validation Claim", "Validation Evidence",
-            "Validation Experiment", "Validation Decision", "Validation Review",
+            "Validation Experiment", "Validation Decision", "Validation Review", "Validation Prospect",
+            "Validation Alternative",
+        )
+    }
+)
+has_permission.update(
+    {
+        name: "business_plans.founder_context.has_permission"
+        for name in ("Founder Context", "Founder Flow Reorganization")
+    }
+)
+has_permission.update(
+    {
+        name: "business_plans.engagement.has_permission"
+        for name in ("Founder Opportunity Plan", "Validation Engagement Event")
+    }
+)
+has_permission.update(
+    {
+        name: "business_plans.coordination.has_permission"
+        for name in (
+            "Support Organization", "Support Program", "Founder Capacity Activity",
+            "Founder Capacity Commitment", "Coordination Request", "Coordination Request Event",
+            "Founder Coordination Summary",
         )
     }
 )
@@ -74,4 +97,15 @@ permission_query_conditions = {
     "Validation Experiment": "business_plans.validation.permission_query",
     "Validation Decision": "business_plans.validation.permission_query",
     "Validation Review": "business_plans.validation.permission_query",
+    "Validation Prospect": "business_plans.validation.permission_query",
+    "Validation Alternative": "business_plans.validation.permission_query",
+    "Founder Context": "business_plans.founder_context.permission_query",
+    "Founder Flow Reorganization": "business_plans.founder_context.permission_query",
+    "Founder Opportunity Plan": "business_plans.engagement.permission_query",
+    "Validation Engagement Event": "business_plans.engagement.permission_query",
+    "Founder Capacity Activity": "business_plans.coordination.permission_query",
+    "Founder Capacity Commitment": "business_plans.coordination.permission_query",
+    "Coordination Request": "business_plans.coordination.permission_query",
+    "Coordination Request Event": "business_plans.coordination.permission_query",
+    "Founder Coordination Summary": "business_plans.coordination.permission_query",
 }
