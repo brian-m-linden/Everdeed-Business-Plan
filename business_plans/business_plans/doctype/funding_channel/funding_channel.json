@@ -10,7 +10,7 @@
     {"fieldname":"organization","label":"Organization","fieldtype":"Link","options":"Funding Organization","reqd":1,"in_list_view":1},
     {"fieldname":"business_id","label":"Business","fieldtype":"Link","options":"Planning Business","read_only":1},
     {"fieldname":"channel_type","label":"Funding Type","fieldtype":"Select","options":"Loan\nGrant or contribution\nEquity\nGuarantee\nPrize\nOther","default":"Loan","reqd":1},
-    {"fieldname":"official_url","label":"Official Program URL","fieldtype":"Data"},
+    {"fieldname":"official_url","label":"Official Program URL","fieldtype":"Small Text"},
     {"fieldname":"official_domains","label":"Official Domains","fieldtype":"Small Text","description":"One exact hostname per line. Sources outside these domains are not accepted."},
     {"fieldname":"description","label":"About this funding channel","fieldtype":"Text Editor"},
     {"fieldname":"eligibility_summary","label":"Eligibility Notes","fieldtype":"Small Text"},
