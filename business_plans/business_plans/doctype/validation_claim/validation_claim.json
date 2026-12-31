@@ -47,6 +47,10 @@
       "reqd": 1,
       "in_list_view": 1
     },
+    {"fieldname":"assessment_revision","label":"Assessment Revision","fieldtype":"Int","read_only":1,"default":"0","hidden":1},
+    {"fieldname":"assessment_rationale","label":"Assessment reasoning","fieldtype":"Small Text","read_only":1},
+    {"fieldname":"supporting_evidence","label":"Supporting evidence record IDs","fieldtype":"Small Text","read_only":1,"hidden":1},
+    {"fieldname":"contradictory_evidence","label":"Contradictory evidence record IDs","fieldtype":"Small Text","read_only":1,"hidden":1},
     {
       "fieldname": "importance",
       "label": "Importance",
@@ -72,6 +76,10 @@
     "statement",
     "nature",
     "assessment",
+    "assessment_revision",
+    "assessment_rationale",
+    "supporting_evidence",
+    "contradictory_evidence",
     "importance",
     "next_evidence",
     "created_by"

@@ -54,6 +54,10 @@ for source in states:
         transition = values(source, 4 if source in ("Part-time", "Full-time") else 0,
             200 if source in ("Part-time", "Full-time") else 0)
         context = engagement.transition_context(opportunity_id, transition)
+        if not current:
+            repeated_context = engagement.transition_context(opportunity_id, transition)
+            assert context["context_signature"] == repeated_context["context_signature"], \
+                "A first-time engagement review must remain stable before founder approval"
         engagement.apply_manual_transition(opportunity_id, transition, context_signature=context["context_signature"],
             proposal=manual_proposal("Record this engagement state."))
         current = source
@@ -82,11 +86,22 @@ record = frappe.get_doc("Product Validation", opportunity_id)
 # Known allocations across sibling opportunities cannot exceed the founder's declared time or protected-capital boundary.
 sibling_id = validation.create_validation(business_id, frappe.as_json(dict(
     title="Sibling opportunity", opportunity="A second opportunity.", target_group="Local firms")))
+transition = values("Part-time", 4, 100, "Record a second founder allocation")
+context = engagement.transition_context(sibling_id, transition)
+engagement.apply_manual_transition(sibling_id, transition, context_signature=context["context_signature"],
+    proposal=manual_proposal("Keep a modest allocation on this opportunity."))
+other_owner = "opportunity-owner@example.com"
+if not frappe.db.exists("User", other_owner):
+    frappe.get_doc(dict(doctype="User", email=other_owner, first_name="Opportunity", last_name="Owner",
+        enabled=1, send_welcome_email=0)).insert(ignore_permissions=True)
+frappe.db.set_value("Product Validation", sibling_id, "owner", other_owner)
+third_id = validation.create_validation(business_id, frappe.as_json(dict(
+    title="Third opportunity", opportunity="A third opportunity.", target_group="Local firms")))
 time_rejected = False
 try:
     transition = values("Full-time", 8, 0, "Test shared time allocation")
-    context = engagement.transition_context(sibling_id, transition)
-    engagement.apply_manual_transition(sibling_id, transition, context_signature=context["context_signature"],
+    context = engagement.transition_context(third_id, transition)
+    engagement.apply_manual_transition(third_id, transition, context_signature=context["context_signature"],
         proposal=manual_proposal("This should be rejected by the time boundary."))
 except Exception as exc:
     time_rejected = "time" in str(exc).lower()
@@ -94,9 +109,9 @@ assert time_rejected, "Shared founder time boundary was not enforced"
 
 capital_rejected = False
 try:
-    transition = values("Full-time", 4, 400, "Test shared capital allocation")
-    context = engagement.transition_context(sibling_id, transition)
-    engagement.apply_manual_transition(sibling_id, transition, context_signature=context["context_signature"],
+    transition = values("Part-time", 1, 400, "Test shared capital allocation")
+    context = engagement.transition_context(third_id, transition)
+    engagement.apply_manual_transition(third_id, transition, context_signature=context["context_signature"],
         proposal=manual_proposal("This should be rejected by the protected-capital boundary."))
 except Exception as exc:
     capital_rejected = "capital" in str(exc).lower()

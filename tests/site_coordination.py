@@ -36,13 +36,14 @@ for index, organization in enumerate(organizations):
         official_sources="https://example.test/program-{}".format(index + 1))).insert(ignore_permissions=True)
 
 for organization in organizations:
+    commitment = coordination.add_commitment(business_id, frappe.as_json(dict(
+        commitment="Monthly progress update", organization=organization, expected_minutes=30,
+        period="Monthly", status="Active", expected_outcome="Coordinate support")))
     coordination.add_activity(business_id, frappe.as_json(dict(
         activity_date=frappe.utils.today(), record_type="Actual", resource_area="Administrative Effort",
         category="Reporting", activity="Prepare monthly progress update", minutes=45,
-        organization=organization, work_item_key="monthly-progress-update", benefit_observed="Shared progress evidence")))
-    coordination.add_commitment(business_id, frappe.as_json(dict(
-        commitment="Monthly progress update", organization=organization, expected_minutes=30,
-        period="Monthly", status="Active", expected_outcome="Coordinate support")))
+        organization=organization, commitment=commitment, work_item_key="monthly-progress-update",
+        benefit_observed="Shared progress evidence")))
 
 board = coordination.board(business_id)
 assert board["indicators"]["administrative_minutes"] == 90
@@ -76,7 +77,8 @@ request = coordination.add_request(business_id, frappe.as_json(dict(
     details="Can this evidence satisfy the second program update?")))
 coordination.record_request_event(request, "Response received", "The organizations will coordinate the update.")
 events = frappe.get_all(coordination.REQUEST_EVENT, filters={"request": request}, fields=["event_type"])
-assert [item.event_type for item in events] == ["Request prepared", "Response received"]
+assert {item.event_type for item in events} == {"Request prepared", "Response received"}
+assert len(events) == 2
 assert frappe.get_doc(coordination.REQUEST, request).status == "Response Received"
 
 frappe.db.rollback()

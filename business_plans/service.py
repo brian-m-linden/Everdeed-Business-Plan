@@ -48,7 +48,7 @@ def checked(text, schema, feature, context):
     def tokens(value):
         return {n.replace(",", "") for n in re.findall(numbers, value)}
 
-    allowed = tokens(json.dumps(context, ensure_ascii=False))
+    allowed = tokens(providers.serialize(context))
     for row in context.get("figures", []):
         allowed.update((f"{row['amount']:g}", f"{row['amount']:.2f}"))
 
@@ -119,7 +119,7 @@ def disclosure_info(feature, selected_fields=(), include_finance=False, rehearsa
         "includes_conversation": bool(rehearsal),
     }
     details["policy_signature"] = hashlib.sha256(
-        json.dumps(details, sort_keys=True, ensure_ascii=True).encode()
+        providers.serialize(details).encode()
     ).hexdigest()
     return details
 

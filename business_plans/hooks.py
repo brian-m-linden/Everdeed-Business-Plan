@@ -57,13 +57,14 @@ has_permission.update(
             "Product Validation", "Validation Claim", "Validation Evidence",
             "Validation Experiment", "Validation Decision", "Validation Review", "Validation Prospect",
             "Validation Alternative",
+            "Validation Claim Assessment",
         )
     }
 )
 has_permission.update(
     {
         name: "business_plans.founder_context.has_permission"
-        for name in ("Founder Context", "Founder Flow Reorganization")
+        for name in ("Founder Context", "Founder Flow Reorganization", "Founder Flow Proposal")
     }
 )
 has_permission.update(
@@ -97,8 +98,10 @@ permission_query_conditions = {
     "Validation Experiment": "business_plans.validation.permission_query",
     "Validation Decision": "business_plans.validation.permission_query",
     "Validation Review": "business_plans.validation.permission_query",
-    "Validation Prospect": "business_plans.validation.permission_query",
+    "Validation Prospect": "business_plans.validation.prospect_permission_query",
     "Validation Alternative": "business_plans.validation.permission_query",
+    "Validation Claim Assessment": "business_plans.validation.permission_query",
+    "Founder Flow Proposal": "business_plans.founder_context.permission_query",
     "Founder Context": "business_plans.founder_context.permission_query",
     "Founder Flow Reorganization": "business_plans.founder_context.permission_query",
     "Founder Opportunity Plan": "business_plans.engagement.permission_query",

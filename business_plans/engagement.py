@@ -25,7 +25,7 @@ def _flag(value):
 
 
 def _json(value):
-    return json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
+    return providers.serialize(value)
 
 
 def _text(value, label, required=False):
@@ -109,12 +109,15 @@ def _founder_context(business, lock=False):
 
 
 def _seed_flow(parent, founder_payload):
+    def task_id(key):
+        return uuid.uuid5(uuid.NAMESPACE_URL, "everdeed/business-plans/{}/{}".format(parent.name, key)).hex
+
     tasks = []
-    for requirement in founder_payload.get("requirements", []):
+    for requirement_index, requirement in enumerate(founder_payload.get("requirements", [])):
         point = requirement.get("point") or "Opportunity"
-        for source in requirement.get("tasks", []):
+        for task_index, source in enumerate(requirement.get("tasks", [])):
             tasks.append({
-                "id": uuid.uuid4().hex,
+                "id": task_id("requirement/{}/task/{}".format(requirement_index, task_index)),
                 "point": point,
                 "title": source.get("title") or requirement.get("title") or point,
                 "details": source.get("details") or source.get("evidence_of_progress") or requirement.get("grounding") or "Review this requirement against the opportunity.",
@@ -123,11 +126,11 @@ def _seed_flow(parent, founder_payload):
                 "route_version": 0,
             })
     if parent.next_action:
-        tasks.append({"id": uuid.uuid4().hex, "point": "Opportunity", "title": "Current next step",
+        tasks.append({"id": task_id("opportunity/next-action"), "point": "Opportunity", "title": "Current next step",
             "details": parent.next_action, "evidence_of_progress": "Record the outcome and any change to the opportunity.",
             "status": "Ready", "active": True, "source": "Opportunity status", "route_version": 0})
     if not tasks:
-        tasks.append({"id": uuid.uuid4().hex, "point": "Opportunity", "title": "Review the next practical step",
+        tasks.append({"id": task_id("opportunity/review"), "point": "Opportunity", "title": "Review the next practical step",
             "details": parent.current_work or parent.opportunity, "evidence_of_progress": "Record what was learned or completed.",
             "status": "Ready", "active": True, "source": "Opportunity status", "route_version": 0})
     return {"version": 0, "tasks": tasks}
@@ -154,9 +157,17 @@ def _other_allocations(parent, current_plan):
         fields=["name", "validation", "hours_per_week", "currency", "new_capital_limit", "funding_dependency"],
         order_by="modified desc")
     by_validation = {row.validation: row for row in rows}
+    # Allocations are authoritative founder records. Their opportunity can be
+    # owned by another business member, so do not filter plans through the
+    # opportunity's separate business-owner field.
     opportunities = frappe.get_all(VALIDATION,
+        filters={"business_id": parent.business_id, "name": ["in", list(by_validation) or ["-"]]},
+        fields=["name", "title", "engagement_state", "lifecycle_stage"], order_by="modified desc")
+    owned_without_plans = frappe.get_all(VALIDATION,
         filters={"business_id": parent.business_id, "owner": frappe.session.user},
         fields=["name", "title", "engagement_state", "lifecycle_stage"], order_by="modified desc")
+    existing_names = {row.name for row in opportunities}
+    opportunities.extend(row for row in owned_without_plans if row.name not in existing_names)
     result = []
     unallocated = []
     hours = Decimal("0")
@@ -211,7 +222,7 @@ def _commitments(parent, business):
 
 def _prior_events(validation):
     return frappe.get_all(EVENT, filters={"validation": validation},
-        fields=["new_state", "commercial_concerns", "effective_date", "recorded_at"], order_by="event_number asc")
+        fields=["new_state", "commercial_concerns", "effective_date", "approved_at"], order_by="event_number asc")
 
 
 def _prepare(validation, values, evidence_ids, lock=False, allow_same=False):

@@ -6,6 +6,7 @@ import uuid
 from decimal import Decimal, InvalidOperation
 
 import frappe
+from frappe.model.document import Document
 
 from . import config, planning, providers
 from .service import disclosure_info, log, model as provider_model
@@ -13,13 +14,41 @@ from .service import disclosure_info, log, model as provider_model
 
 CONTEXT = "Founder Context"
 REORGANIZATION = "Founder Flow Reorganization"
+PROPOSAL = "Founder Flow Proposal"
 POINTS = ("Time", "Money", "Funding", "Personal priorities", "Unknowns")
 AI_FEATURE = "Founder flow reorganization"
 MAX_TEXT = 4000
 
 
+class FounderProposalRecord(Document):
+    def before_save(self):
+        old = self.get_doc_before_save()
+        if not old:
+            if self.founder_id != frappe.session.user or self.status != "Awaiting Review":
+                frappe.throw("AI proposals must be created for the signed-in founder and start awaiting review", frappe.PermissionError)
+            context = frappe.get_doc(CONTEXT, self.context_id)
+            if context.business_id != self.business_id or context.founder_id != self.founder_id:
+                frappe.throw("AI proposal context does not match the founder and business", frappe.PermissionError)
+            return
+        immutable = ("business_id", "founder_id", "context_id", "context_signature", "policy_signature", "trigger_task", "reason", "provider", "model", "prompt_revision", "original_proposal", "created_at")
+        if any(self.get(k) != old.get(k) for k in immutable):
+            frappe.throw("Original AI proposal provenance is immutable")
+        if old.status != "Awaiting Review" or self.status != "Applied" or not self.applied_event:
+            frappe.throw("Only an awaiting proposal can be recorded as applied")
+        event = frappe.get_doc(REORGANIZATION, self.applied_event)
+        if (event.context_id != self.context_id or event.business_id != self.business_id
+                or event.founder_id != self.founder_id or event.recorded_by != frappe.session.user
+                or event.provider != self.provider or event.model != self.model
+                or int(event.prompt_revision or 0) != int(self.prompt_revision or 0)
+                or event.approved_proposal != self.approved_proposal):
+            frappe.throw("Applied route does not match the stored proposal provenance", frappe.PermissionError)
+
+    def on_trash(self):
+        frappe.throw("AI proposal history is preserved and cannot be deleted")
+
+
 def _json(value):
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+    return providers.serialize(value)
 
 
 def _context(business_id, lock=False):
@@ -356,7 +385,12 @@ def propose_reorganization(business_id, task_id, reason, policy_signature):
                 pass
         return {"ok": False, "message": "AI could not prepare a verifiable alternative route. Nothing changed. Try again or plan a route manually."}
     log(connection, AI_FEATURE, "Success", counts)
-    return {"ok": True, "context_signature": signature, "policy_signature": info["policy_signature"], "provider": connection["id"],
+    saved = frappe.get_doc(dict(doctype=PROPOSAL, business_id=b.name, founder_id=frappe.session.user,
+        context_id=doc.name, context_signature=signature, policy_signature=info["policy_signature"],
+        trigger_task=task["id"], reason=reason, provider=connection["id"], model=provider_model(connection),
+        prompt_revision=prompt.revision, original_proposal=_json(result), status="Awaiting Review",
+        created_at=frappe.utils.now_datetime())).insert(ignore_permissions=True)
+    return {"ok": True, "proposal_id": saved.name, "context_signature": signature, "policy_signature": info["policy_signature"], "provider": connection["id"],
             "model": provider_model(connection), "prompt_revision": prompt.revision, "proposal": result}
 
 
@@ -384,7 +418,7 @@ def _validated_proposal(proposal):
     return {"rationale": rationale, "tasks": tasks, "remaining_unknowns": remaining, "risks": risks}
 
 
-def _apply(b, doc, value, requirement, task, reason, proposal, provider="", model="", prompt_revision=0):
+def _apply(b, doc, value, requirement, task, reason, proposal, provider="", model="", prompt_revision=0, original_proposal=None):
     previous = json.loads(_json(value.get("requirements", [])))
     next_version = int(value.get("flow_version") or 1) + 1
     for item in requirement["tasks"]:
@@ -408,26 +442,46 @@ def _apply(b, doc, value, requirement, task, reason, proposal, provider="", mode
         rationale=proposal["rationale"] + ("\n\nRemaining unknowns: " + "; ".join(proposal["remaining_unknowns"]) if proposal["remaining_unknowns"] else "") + ("\n\nRisks to consider: " + "; ".join(proposal["risks"]) if proposal["risks"] else ""),
         previous_flow=_json(previous), new_flow=_json(value.get("requirements", [])),
         context_snapshot=_json({"intake_revision": value.get("intake_revision"), "answers": value.get("answers", {})}), provider=provider,
-        model=model, prompt_revision=prompt_revision, recorded_at=frappe.utils.now_datetime(), recorded_by=frappe.session.user))
+        model=model, prompt_revision=prompt_revision, original_proposal=_json(original_proposal or {}),
+        approved_proposal=_json(proposal), founder_modified=bool(original_proposal and _json(original_proposal) != _json({
+            "rationale": proposal["rationale"], "tasks": [{k: t[k] for k in ("title", "details", "evidence_of_progress")} for t in proposal["tasks"]],
+            "remaining_unknowns": proposal["remaining_unknowns"], "risks": proposal["risks"]})),
+        recorded_at=frappe.utils.now_datetime(), recorded_by=frappe.session.user))
     event.insert(ignore_permissions=True)
     return {"event": event.name, "flow_version": next_version}
 
 
 @frappe.whitelist(methods=["POST"])
-def apply_reorganization(business_id, task_id, reason, context_signature, policy_signature, proposal, provider, model, prompt_revision):
+def apply_reorganization(business_id, task_id, reason, context_signature, policy_signature, proposal_id, proposal):
     b, doc, value, requirement, task, reason, signature = _task_context(business_id, task_id, reason, lock=True)
     if context_signature != signature:
         frappe.throw("Founder context or the blocked task changed. Review the current route and request a fresh suggestion.", frappe.PermissionError)
     current_info = _disclosure(b, doc, value, requirement, task, reason, signature)
     if not policy_signature or policy_signature != current_info["policy_signature"]:
         frappe.throw("AI settings or founder context changed. Request and review a fresh route suggestion.", frappe.PermissionError)
+    saved = frappe.get_doc(PROPOSAL, proposal_id, for_update=True)
+    if (saved.business_id != b.name or saved.founder_id != frappe.session.user or saved.context_id != doc.name
+            or saved.status != "Awaiting Review" or saved.trigger_task != task_id or saved.context_signature != signature
+            or saved.policy_signature != current_info["policy_signature"]):
+        frappe.throw("This AI suggestion is no longer current or does not belong to this founder and opportunity.", frappe.PermissionError)
     connection, _ = config.resolve(AI_FEATURE)
-    if (connection.get("id") != provider or connection.get("type") != current_info.get("provider")
-            or provider_model(connection) != model or int(prompt_revision or 0) != current_info["prompt_revision"]
+    if (connection.get("id") != saved.provider or connection.get("type") != current_info.get("provider")
+            or provider_model(connection) != saved.model or int(saved.prompt_revision or 0) != current_info["prompt_revision"]
             or not current_info.get("prompt_active")):
         frappe.throw("The AI destination changed. Request and review a fresh route suggestion.", frappe.PermissionError)
+    original = frappe.parse_json(saved.original_proposal or "{}")
     proposal = _validated_proposal(proposal)
-    return _apply(b, doc, value, requirement, task, reason, proposal, provider, model, int(prompt_revision or 0))
+    result = _apply(b, doc, value, requirement, task, reason, proposal, saved.provider, saved.model,
+        int(saved.prompt_revision or 0), original)
+    saved.status = "Applied"
+    saved.applied_event = result["event"]
+    saved.applied_at = frappe.utils.now_datetime()
+    saved.approved_proposal = _json(proposal)
+    saved.founder_modified = _json(original) != _json({"rationale": proposal["rationale"],
+        "tasks": [{k: t[k] for k in ("title", "details", "evidence_of_progress")} for t in proposal["tasks"]],
+        "remaining_unknowns": proposal["remaining_unknowns"], "risks": proposal["risks"]})
+    saved.save(ignore_permissions=True)
+    return result
 
 
 @frappe.whitelist(methods=["POST"])
@@ -450,6 +504,8 @@ def has_permission(doc, user=None, permission_type=None, **kwargs):
     except Exception:
         return False
     if permission_type == "delete" or doc.doctype == REORGANIZATION and permission_type in ("write", "create", "delete"):
+        return False
+    if doc.doctype == PROPOSAL and permission_type in ("write", "create"):
         return False
     if permission_type in ("create", "write"):
         return role in planning.ROLES and doc.doctype == CONTEXT

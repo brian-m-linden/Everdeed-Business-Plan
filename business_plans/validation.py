@@ -6,7 +6,7 @@ import json
 import frappe
 from frappe.model.document import Document
 
-from . import config, planning, providers
+from . import config, file_security, planning, providers
 from .service import disclosure_info, log, model as provider_model
 from .funding import _extract_bytes, MAX_FILE_BYTES
 
@@ -19,6 +19,7 @@ REVIEW = "Validation Review"
 PROSPECT = "Validation Prospect"
 ALTERNATIVE = "Validation Alternative"
 ENGAGEMENT_EVENT = "Validation Engagement Event"
+CLAIM_ASSESSMENT = "Validation Claim Assessment"
 QUESTIONS = (
     "Who is affected?",
     "Why does it matter?",
@@ -37,8 +38,21 @@ OPPORTUNITY_STATES = ("Active", "Paused", "Stopped")
 class ValidationRecord(Document):
     def before_save(self):
         old = self.get_doc_before_save()
-        if old and self.doctype in (DECISION, REVIEW, ENGAGEMENT_EVENT):
+        if self.doctype in (DECISION, REVIEW, ENGAGEMENT_EVENT, CLAIM_ASSESSMENT) and old:
             frappe.throw("Validation decisions and AI review history are append-only")
+        if self.doctype == VALIDATION and not old:
+            self.lifecycle_stage = "Conceptualize"
+            self.opportunity_state = "Active"
+            self.created_by = frappe.session.user
+            self.owner = frappe.session.user
+        if self.doctype == DECISION and not old:
+            self.recorded_by = frappe.session.user
+            self.recorded_at = frappe.utils.now_datetime()
+        if self.doctype in (CLAIM, EVIDENCE, EXPERIMENT, DECISION, REVIEW, PROSPECT, ALTERNATIVE, ENGAGEMENT_EVENT):
+            if old and self.validation != old.validation:
+                frappe.throw("Validation records cannot be reassigned to another opportunity", frappe.PermissionError)
+            if not old and self.doctype in (CLAIM, EVIDENCE, EXPERIMENT, DECISION, REVIEW, PROSPECT, ALTERNATIVE, ENGAGEMENT_EVENT):
+                self.created_by = frappe.session.user
         if self.doctype == VALIDATION:
             protected = ("engagement_state", "engagement_summary", "engagement_owner", "engagement_review_date")
             if not old and self.engagement_state and not self.flags.get("engagement_transition"):
@@ -53,14 +67,27 @@ class ValidationRecord(Document):
             frappe.throw("Prospects cannot be moved to another validation")
         if old and self.doctype == ALTERNATIVE and self.validation != old.validation:
             frappe.throw("Alternatives cannot be moved to another validation")
+        if self.doctype == CLAIM and old and self.assessment != old.assessment and not self.flags.claim_assessment:
+            frappe.throw("Change claim assessments through the evidence-backed assessment action")
+        if self.doctype == CLAIM and not old and self.assessment not in (None, "", "Unvalidated"):
+            frappe.throw("A new claim starts unvalidated. Record evidence before assessing it.")
+        if self.doctype == CLAIM and old and not self.flags.claim_assessment and any(
+            self.get(fieldname) != old.get(fieldname) for fieldname in
+            ("assessment_revision", "assessment_rationale", "supporting_evidence", "contradictory_evidence")
+        ):
+            frappe.throw("Assessment provenance can only change through the evidence-backed assessment action")
         if old and self.doctype == PROSPECT and not self.flags.crm_sync:
             for fieldname in ("erpnext_lead", "erpnext_opportunity", "erpnext_customer", "crm_stage", "crm_last_synced_at"):
                 if self.get(fieldname) != old.get(fieldname):
                     frappe.throw("ERPNext CRM links can only be updated by the CRM sync action")
+        if self.doctype == PROSPECT and not old and not self.flags.crm_sync:
+            if any(self.get(fieldname) for fieldname in ("erpnext_lead", "erpnext_opportunity", "erpnext_customer", "crm_stage", "crm_last_synced_at")):
+                frappe.throw("Create and link CRM records through the consent-based CRM action")
         if old and self.doctype == PROSPECT and old.erpnext_lead and not self.consent_to_crm:
             frappe.throw("This prospect is linked to an ERPNext Lead. Manage removal or retention of its CRM contact in ERPNext before changing this consent record.")
 
     def validate(self):
+        old = self.get_doc_before_save()
         if self.doctype == VALIDATION:
             if not self.lifecycle_stage:
                 self.lifecycle_stage = "Conceptualize"
@@ -73,7 +100,6 @@ class ValidationRecord(Document):
             b = planning.access(self.business_id, EDITORS)
             if self.engagement_state and self.engagement_state not in ("Part-time", "Full-time", "Paused", "Shelved"):
                 frappe.throw("Choose a valid founder engagement state")
-            old = self.get_doc_before_save()
             stage_changed = old and (old.lifecycle_stage or "Conceptualize") != self.lifecycle_stage
             state_changed = old and (old.opportunity_state or "Active") != self.opportunity_state
             if stage_changed or state_changed:
@@ -94,7 +120,7 @@ class ValidationRecord(Document):
                     frappe.throw("Choose a plan belonging to this business")
             if self.forecast_revision:
                 planning.get(planning.REV, b, self.forecast_revision)
-        elif self.doctype in (CLAIM, EVIDENCE, EXPERIMENT, DECISION, REVIEW, PROSPECT, ALTERNATIVE, ENGAGEMENT_EVENT):
+        elif self.doctype in (CLAIM, EVIDENCE, EXPERIMENT, DECISION, REVIEW, PROSPECT, ALTERNATIVE, ENGAGEMENT_EVENT, CLAIM_ASSESSMENT):
             allowed = ("Owner",) if self.doctype in (DECISION, ENGAGEMENT_EVENT) else EDITORS
             parent = get_validation(self.validation, allowed)
             if parent.business_id != self.business_id:
@@ -105,6 +131,12 @@ class ValidationRecord(Document):
                     frappe.throw("Founder approval is required for an engagement transition", frappe.PermissionError)
             if self.doctype == CLAIM and self.question not in QUESTIONS:
                 frappe.throw("Choose one of the five validation questions")
+            if self.doctype == CLAIM_ASSESSMENT:
+                if not self.flags.get("claim_assessment"):
+                    frappe.throw("Claim assessment history can only be created through the assessment action", frappe.PermissionError)
+                claim = frappe.get_doc(CLAIM, self.claim)
+                if claim.validation != parent.name or claim.business_id != parent.business_id:
+                    frappe.throw("Claim assessment belongs to another validation", frappe.PermissionError)
             if self.doctype == EVIDENCE:
                 if self.question not in QUESTIONS:
                     frappe.throw("Choose one of the five validation questions")
@@ -113,22 +145,21 @@ class ValidationRecord(Document):
                     if claim.validation != parent.name or claim.business_id != parent.business_id:
                         frappe.throw("Claim belongs to another validation", frappe.PermissionError)
                 if self.file:
-                    file_doc = frappe.get_doc("File", {"file_url": self.file})
-                    if file_doc.attached_to_name and (file_doc.attached_to_doctype != EVIDENCE or file_doc.attached_to_name != self.name):
-                        frappe.throw("This file belongs to another record. Upload a separate private copy.", frappe.PermissionError)
-                    file_doc.is_private = 1
-                    file_doc.attached_to_doctype = EVIDENCE
-                    file_doc.attached_to_name = self.name
-                    file_doc.save(ignore_permissions=True)
+                    file_doc = file_security.claim_private_file(self.file, EVIDENCE, self.name)
+                    self.file = file_doc.file_url
             if self.doctype == EXPERIMENT and self.evidence:
                 evidence = frappe.get_doc(EVIDENCE, self.evidence)
                 if evidence.validation != parent.name or evidence.business_id != parent.business_id:
                     frappe.throw("Evidence belongs to another validation", frappe.PermissionError)
+            if self.doctype == EXPERIMENT and self.status == "Complete" and (not (self.outcome or "").strip() or not self.evidence):
+                frappe.throw("Record the observed outcome and link evidence before completing this activity")
             if self.doctype == PROSPECT:
                 if self.consent_to_crm and not self.consent_recorded_at:
                     self.consent_recorded_at = frappe.utils.now_datetime()
                 elif not self.consent_to_crm:
                     self.consent_recorded_at = None
+                if not old and self.consent_to_crm:
+                    self.consent_recorded_at = frappe.utils.now_datetime()
             if self.doctype == ALTERNATIVE:
                 if self.alternative_type not in ("Direct competitor", "Indirect solution", "Current workaround", "Internal or in-house solution", "Do nothing"):
                     frappe.throw("Choose a valid kind of alternative")
@@ -142,11 +173,13 @@ class ValidationRecord(Document):
                     frappe.throw("Compared alternative belongs to another validation", frappe.PermissionError)
 
     def on_trash(self):
+        if self.doctype in (DECISION, REVIEW, ENGAGEMENT_EVENT, CLAIM_ASSESSMENT):
+            frappe.throw("Validation history is append-only and cannot be deleted")
         if self.doctype == ALTERNATIVE and frappe.db.exists(REVIEW, {"alternative": self.name}):
             frappe.throw("This alternative has saved AI comparison history. Keep its record and edit it if it changes.")
         if self.doctype == VALIDATION and any(
             frappe.db.exists(dt, {"validation": self.name})
-            for dt in (CLAIM, EVIDENCE, EXPERIMENT, DECISION, REVIEW, PROSPECT, ALTERNATIVE, ENGAGEMENT_EVENT)
+            for dt in (CLAIM, EVIDENCE, EXPERIMENT, DECISION, REVIEW, PROSPECT, ALTERNATIVE, ENGAGEMENT_EVENT, CLAIM_ASSESSMENT)
         ):
             frappe.throw("This validation has claims, evidence, tests or decisions. Keep its history and record a Stop or Pause decision instead.")
 
@@ -154,7 +187,7 @@ class ValidationRecord(Document):
 def _business_id(doc):
     if doc.doctype == VALIDATION:
         return doc.business_id
-    if doc.doctype in (CLAIM, EVIDENCE, EXPERIMENT, DECISION, REVIEW, PROSPECT, ALTERNATIVE, ENGAGEMENT_EVENT):
+    if doc.doctype in (CLAIM, EVIDENCE, EXPERIMENT, DECISION, REVIEW, PROSPECT, ALTERNATIVE, ENGAGEMENT_EVENT, CLAIM_ASSESSMENT):
         return doc.business_id
     return None
 
@@ -186,10 +219,17 @@ def has_permission(doc, user=None, permission_type=None, **kwargs):
 
 def permission_query(user=None):
     user = frappe.db.escape(user or frappe.session.user)
-    return (
+    user_query = (
         "`business_id` in (select `name` from `tabPlanning Business` where `principal`={u} "
         "union select `parent` from `tabPlanning Member` where `account`={u})"
     ).format(u=user)
+    return user_query
+
+
+def prospect_permission_query(user=None):
+    user = frappe.db.escape(user or frappe.session.user)
+    return ("`business_id` in (select `name` from `tabPlanning Business` where `principal`={u} "
+        "union select `parent` from `tabPlanning Member` where `account`={u} and `responsibility`!='Reader')").format(u=user)
 
 
 def get_validation(name, allowed=None):
@@ -226,7 +266,14 @@ def board(business_id):
         row.opportunity_state = row.opportunity_state or "Active"
         row["engagement_history"] = engagement.history(row.name, b.name)
         row["engagement_private_plan"] = engagement.private_plan(row.name)
-        row["claims"] = frappe.get_all(CLAIM, filters={"validation": row.name}, fields=["name", "question", "statement", "nature", "assessment", "importance", "next_evidence"], order_by="creation asc")
+        row["claims"] = frappe.get_all(CLAIM, filters={"validation": row.name}, fields=["name", "question", "statement", "nature", "assessment", "importance", "next_evidence", "assessment_rationale", "assessment_revision"], order_by="creation asc")
+        history = frappe.get_all(CLAIM_ASSESSMENT, filters={"validation": row.name},
+            fields=["name", "claim", "claim_revision", "previous_assessment", "new_assessment", "supporting_evidence", "contradictory_evidence", "rationale", "reviewer", "reviewed_at"], order_by="claim_revision asc")
+        history_by_claim = {}
+        for item in history:
+            history_by_claim.setdefault(item.claim, []).append(item)
+        for claim in row["claims"]:
+            claim["assessment_history"] = history_by_claim.get(claim.name, [])
         row["evidence"] = frappe.get_all(EVIDENCE, filters={"validation": row.name}, fields=["name", "question", "claim", "source_type", "evidence_date", "source_name", "participant_role", "participant_relationship", "direction", "evidence_level", "summary", "quote", "source_url", "file", "sensitive"], order_by="evidence_date desc, creation desc")
         row["experiments"] = frappe.get_all(EXPERIMENT, filters={"validation": row.name}, fields=["name", "question", "title", "hypothesis", "method", "success_criteria", "target_group", "status", "start_date", "end_date", "outcome", "evidence"], order_by="creation desc")
         row["decisions"] = frappe.get_all(DECISION, filters={"validation": row.name}, fields=["name", "decision", "recorded_at", "recorded_by", "rationale", "supporting_evidence", "contradictory_evidence", "unresolved", "accepted_risks", "dependencies", "destination_stage", "next_review_date"], order_by="recorded_at desc")
@@ -492,11 +539,51 @@ def update_claim(validation, claim, values):
         frappe.throw("Choose a valid statement type")
     if values.get("importance") and values["importance"] not in ("Critical", "High", "Medium", "Low"):
         frappe.throw("Choose a valid importance")
-    for key in ("statement", "nature", "assessment", "importance", "next_evidence"):
+    new_assessment = values.get("assessment", row.assessment)
+    if new_assessment != row.assessment:
+        rationale = (values.get("assessment_rationale") or "").strip()
+        supporting = _evidence_names(parent, values.get("supporting_evidence", []))
+        contradictory = _evidence_names(parent, values.get("contradictory_evidence", []))
+        if not rationale:
+            frappe.throw("Explain why the selected evidence supports this assessment")
+        if new_assessment == "Supported" and not supporting:
+            frappe.throw("Link at least one supporting evidence record before marking this claim supported")
+        if new_assessment == "Contradicted" and not contradictory:
+            frappe.throw("Link at least one contradictory evidence record before marking this claim contradicted")
+        if new_assessment == "Mixed evidence" and not (supporting or contradictory):
+            frappe.throw("Link supporting or contradictory evidence before recording mixed evidence")
+        assessment = frappe.get_doc(dict(doctype=CLAIM_ASSESSMENT, claim=row.name, validation=parent.name,
+            business_id=parent.business_id, claim_revision=int(row.assessment_revision or 0) + 1,
+            previous_assessment=row.assessment, new_assessment=new_assessment,
+            supporting_evidence=json.dumps(supporting), contradictory_evidence=json.dumps(contradictory),
+            rationale=rationale, reviewer=frappe.session.user, reviewed_at=frappe.utils.now_datetime()))
+        assessment.flags.claim_assessment = True
+        assessment.insert(ignore_permissions=True)
+        row.assessment_revision = assessment.claim_revision
+        row.assessment_rationale = rationale
+        row.supporting_evidence = json.dumps(supporting)
+        row.contradictory_evidence = json.dumps(contradictory)
+        row.flags.claim_assessment = True
+    for key in ("statement", "nature", "importance", "next_evidence"):
         if key in values:
             row.set(key, values[key])
+    row.assessment = new_assessment
     row.save(ignore_permissions=True)
     return row.name
+
+
+def _evidence_names(parent, names):
+    if isinstance(names, str):
+        names = frappe.parse_json(names)
+    if not isinstance(names, list):
+        frappe.throw("Evidence selections must be a list")
+    clean = []
+    for name in names:
+        evidence = frappe.get_doc(EVIDENCE, name)
+        if evidence.validation != parent.name or evidence.business_id != parent.business_id:
+            frappe.throw("Selected evidence belongs to another validation", frappe.PermissionError)
+        clean.append(evidence.name)
+    return list(dict.fromkeys(clean))
 
 
 @frappe.whitelist(methods=["POST"])
@@ -524,6 +611,8 @@ def update_experiment(validation, experiment, values):
     for key in ("status", "start_date", "end_date", "outcome", "evidence"):
         if key in values:
             row.set(key, values[key])
+    if row.status == "Complete" and (not (row.outcome or "").strip() or not row.evidence):
+        frappe.throw("Record the observed outcome and link evidence before completing this activity")
     row.save(ignore_permissions=True)
     return row.name
 
@@ -569,9 +658,7 @@ def _selected_evidence(parent, evidence_ids):
             "direction": row.direction, "level": row.evidence_level, "summary": row.summary,
             "quote": row.quote, "source": row.source_name, "source_url": row.source_url}
         if row.file:
-            f = frappe.get_doc("File", {"file_url": row.file})
-            if not f.is_private or f.attached_to_doctype != EVIDENCE or f.attached_to_name != row.name:
-                frappe.throw("Selected supporting files must be private and attached to this evidence record", frappe.PermissionError)
+            f = file_security.attached_private_file(row.file, EVIDENCE, row.name)
             content = f.get_content()
             if isinstance(content, str):
                 content = content.encode()
@@ -591,8 +678,8 @@ def _disclosure(parent, selected):
     info["selected_evidence"] = [{"id": x["id"], "type": x["type"], "summary": x["summary"],
         "source": x.get("source"), "date": x.get("date"), "participant_role": x.get("participant_role"),
         "sensitive": bool(frappe.db.get_value(EVIDENCE, x["id"], "sensitive")),
-        "content_sha256": hashlib.sha256(json.dumps(x, sort_keys=True, default=str).encode()).hexdigest()} for x in selected]
-    info["policy_signature"] = hashlib.sha256(json.dumps(info, sort_keys=True, default=str).encode()).hexdigest()
+        "content_sha256": hashlib.sha256(providers.serialize(x).encode()).hexdigest()} for x in selected]
+    info["policy_signature"] = hashlib.sha256(providers.serialize(info).encode()).hexdigest()
     return info, claims
 
 
@@ -716,8 +803,8 @@ def _alternative_ai_data(parent, alternative, evidence_ids):
         "source": item.get("source"), "source_url": item.get("source_url"), "participant_role": item.get("participant_role"),
         "relationship": item.get("relationship"), "date": item.get("date"), "modified": item.get("modified"),
         "private_file": item.get("private_file", ""), "sensitive": bool(frappe.db.get_value(EVIDENCE, item["id"], "sensitive")),
-        "content_sha256": hashlib.sha256(json.dumps(item, sort_keys=True, default=str).encode()).hexdigest()} for item in selected]
-    info["policy_signature"] = hashlib.sha256(json.dumps(info, sort_keys=True, default=str).encode()).hexdigest()
+        "content_sha256": hashlib.sha256(providers.serialize(item).encode()).hexdigest()} for item in selected]
+    info["policy_signature"] = hashlib.sha256(providers.serialize(info).encode()).hexdigest()
     return row, profile, selected, info
 
 

@@ -2,6 +2,8 @@
 
 import json
 import re
+from datetime import date, datetime
+from decimal import Decimal
 from urllib.parse import urlsplit
 
 import requests
@@ -20,6 +22,24 @@ IDENT = re.compile(r"[A-Za-z0-9_:.+/-]{1,140}")
 
 class ProviderError(Exception):
     pass
+
+
+def _json_value(value):
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, set):
+        return sorted(value)
+    if hasattr(value, "as_dict") and callable(value.as_dict):
+        return value.as_dict()
+    raise TypeError("Unsupported AI context value: " + type(value).__name__)
+
+
+def serialize(value, *, pretty=False):
+    """Canonical JSON for signatures, disclosures and provider payloads."""
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=_json_value,
+        indent=2 if pretty else None, separators=None if pretty else (",", ":"), allow_nan=False)
 
 
 def endpoint_origin(value):
@@ -96,7 +116,7 @@ def request(c, system="", data=None, limit=4096, timeout=60, discover=False):
     headers = {"Authorization": "Bearer " + key} if key else {}
     messages = [
         {"role": "system", "content": system},
-        {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
+        {"role": "user", "content": serialize(data)},
     ]
     path, listing = "/chat/completions", "/models"
     body = dict(model=model, messages=messages, max_tokens=limit)

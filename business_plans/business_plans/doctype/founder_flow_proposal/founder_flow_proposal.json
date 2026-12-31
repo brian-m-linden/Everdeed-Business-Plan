@@ -1,0 +1,24 @@
+{
+  "doctype":"DocType","name":"Founder Flow Proposal","module":"Business Plans","autoname":"hash","track_changes":0,
+  "fields":[
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1},
+    {"fieldname":"founder_id","label":"Founder","fieldtype":"Link","options":"User","reqd":1},
+    {"fieldname":"context_id","label":"Founder Context","fieldtype":"Link","options":"Founder Context","reqd":1},
+    {"fieldname":"context_signature","label":"Context Signature","fieldtype":"Data","reqd":1},
+    {"fieldname":"policy_signature","label":"Policy Signature","fieldtype":"Data","reqd":1},
+    {"fieldname":"trigger_task","label":"Blocked Task","fieldtype":"Data","reqd":1},
+    {"fieldname":"reason","label":"Founder Reason","fieldtype":"Small Text","reqd":1},
+    {"fieldname":"provider","label":"AI Provider","fieldtype":"Data","reqd":1},
+    {"fieldname":"model","label":"AI Model","fieldtype":"Data","reqd":1},
+    {"fieldname":"prompt_revision","label":"Prompt Revision","fieldtype":"Int","reqd":1},
+    {"fieldname":"original_proposal","label":"Original AI Proposal","fieldtype":"Long Text","reqd":1},
+    {"fieldname":"approved_proposal","label":"Founder-Approved Proposal","fieldtype":"Long Text"},
+    {"fieldname":"status","label":"Status","fieldtype":"Select","options":"Awaiting Review\nApplied\nStale","reqd":1},
+    {"fieldname":"created_at","label":"Created At","fieldtype":"Datetime","reqd":1},
+    {"fieldname":"applied_at","label":"Applied At","fieldtype":"Datetime"},
+    {"fieldname":"applied_event","label":"Applied Event","fieldtype":"Link","options":"Founder Flow Reorganization"},
+    {"fieldname":"founder_modified","label":"Edited by Founder","fieldtype":"Check","read_only":1}
+  ],
+  "field_order":["business_id","founder_id","context_id","context_signature","policy_signature","trigger_task","reason","provider","model","prompt_revision","original_proposal","approved_proposal","status","created_at","applied_at","applied_event","founder_modified"],
+  "permissions":[{"role":"System Manager","read":1},{"role":"Planning User","read":1},{"role":"Pitch Author","read":1}]
+}

@@ -1,4 +1,6 @@
 import unittest
+from datetime import date, datetime, timezone
+from decimal import Decimal
 from unittest.mock import patch
 from business_plans import providers
 
@@ -17,6 +19,12 @@ def profile(kind):
 
 
 class Adapters(unittest.TestCase):
+    def test_context_json_normalizes_frappe_values(self):
+        encoded = providers.serialize({"day": date(2026, 12, 31),
+            "updated": datetime(2026, 12, 31, 12, 30, tzinfo=timezone.utc),
+            "amount": Decimal("123.4500")})
+        self.assertEqual(encoded, '{"amount":"123.4500","day":"2026-12-31","updated":"2026-12-31T12:30:00+00:00"}')
+
     def test_generation_and_discovery(self):
         for p in providers.PROVIDERS:
             with (

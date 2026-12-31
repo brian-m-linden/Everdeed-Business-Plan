@@ -1,0 +1,18 @@
+{
+  "doctype":"DocType","name":"Validation Claim Assessment","module":"Business Plans","autoname":"hash","track_changes":0,
+  "fields":[
+    {"fieldname":"claim","label":"Validation Claim","fieldtype":"Link","options":"Validation Claim","reqd":1,"in_list_view":1},
+    {"fieldname":"validation","label":"Product Validation","fieldtype":"Link","options":"Product Validation","reqd":1,"in_list_view":1},
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1},
+    {"fieldname":"claim_revision","label":"Claim Revision","fieldtype":"Int","reqd":1},
+    {"fieldname":"previous_assessment","label":"Previous Assessment","fieldtype":"Data"},
+    {"fieldname":"new_assessment","label":"New Assessment","fieldtype":"Data","reqd":1},
+    {"fieldname":"supporting_evidence","label":"Supporting Evidence IDs","fieldtype":"Long Text"},
+    {"fieldname":"contradictory_evidence","label":"Contradictory Evidence IDs","fieldtype":"Long Text"},
+    {"fieldname":"rationale","label":"Assessment Reasoning","fieldtype":"Small Text","reqd":1},
+    {"fieldname":"reviewer","label":"Reviewed By","fieldtype":"Link","options":"User","reqd":1},
+    {"fieldname":"reviewed_at","label":"Reviewed At","fieldtype":"Datetime","reqd":1}
+  ],
+  "field_order":["claim","validation","business_id","claim_revision","previous_assessment","new_assessment","supporting_evidence","contradictory_evidence","rationale","reviewer","reviewed_at"],
+  "permissions":[{"role":"System Manager","read":1},{"role":"Planning User","read":1},{"role":"Pitch Author","read":1}]
+}

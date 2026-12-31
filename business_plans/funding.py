@@ -17,7 +17,7 @@ import frappe
 import requests
 from frappe.model.document import Document
 
-from . import config, planning, providers
+from . import config, file_security, planning, providers
 from .service import disclosure_info, log, model as provider_model
 
 APP = "Funding Application"
@@ -56,8 +56,12 @@ class FundingError(Exception):
 class FundingRecord(Document):
     def before_save(self):
         old = self.get_doc_before_save()
+        if self.doctype == APP and not old:
+            self.status = "Researching"
         if old and self.doctype in (SOURCE, "Funding Activity", "Funding AI Review", "Funding Package"):
             frappe.throw("This funding history record is frozen")
+        if self.doctype == "Funding Package" and not old:
+            self.input_signature = self.input_signature or ""
         if old and self.doctype == EVIDENCE and self.business_id != old.business_id:
             frappe.throw("Private evidence cannot be moved between businesses")
         if old and self.doctype == APP:
@@ -108,14 +112,8 @@ class FundingRecord(Document):
         elif self.doctype == EVIDENCE:
             planning.access(self.business_id, EARLY_EDITORS)
             if self.file:
-                f = frappe.get_doc("File", {"file_url": self.file})
-                if f.attached_to_name and (f.attached_to_doctype != EVIDENCE or f.attached_to_name != self.name):
-                    frappe.throw("This file is already attached to another record. Upload a separate copy for this business.", frappe.PermissionError)
-                if not f.is_private:
-                    f.is_private = 1
-                f.attached_to_doctype = EVIDENCE
-                f.attached_to_name = self.name
-                f.save(ignore_permissions=True)
+                file_doc = file_security.claim_private_file(self.file, EVIDENCE, self.name)
+                self.file = file_doc.file_url
         elif self.doctype == CHANNEL:
             if self.business_id:
                 planning.access(self.business_id, EARLY_EDITORS)
@@ -632,7 +630,7 @@ def refresh_sources(application):
 def research_disclosure(application):
     app = get_application(application, EARLY_EDITORS)
     info = disclosure_info("Funding requirements", selected_fields=["public official funding program sources"], include_finance=False)
-    info["policy_signature"] = hashlib.sha256(json.dumps(info, sort_keys=True).encode()).hexdigest()
+    info["policy_signature"] = hashlib.sha256(providers.serialize(info).encode()).hexdigest()
     return info
 
 
@@ -709,11 +707,7 @@ def _selected_evidence(app, evidence_ids):
         doc = frappe.get_doc(EVIDENCE, name)
         if doc.business_id != app.business_id:
             raise FundingError("A selected document belongs to another business.")
-        file_doc = frappe.get_doc("File", {"file_url": doc.file})
-        if file_doc.attached_to_doctype != EVIDENCE or file_doc.attached_to_name != doc.name:
-            raise FundingError("A selected file is not attached to this business-scoped evidence record.")
-        if not file_doc.is_private:
-            raise FundingError("Only private files can be reviewed.")
+        file_doc = file_security.attached_private_file(doc.file, EVIDENCE, doc.name)
         content = file_doc.get_content()
         if isinstance(content, str):
             content = content.encode("utf-8")
@@ -753,7 +747,7 @@ def _review_disclosure_info(app, files):
         deck = frappe.get_doc("Business Pitch Deck", app.pitch_deck)
         info["linked_versions"]["pitch_deck"] = {"id": deck.name, "modified": str(deck.modified)}
     info["linked_versions"]["actuals_period"] = app.actuals_period or None
-    info["policy_signature"] = hashlib.sha256(json.dumps(info, sort_keys=True).encode()).hexdigest()
+    info["policy_signature"] = hashlib.sha256(providers.serialize(info).encode()).hexdigest()
     return info
 
 
@@ -884,6 +878,9 @@ def transition(application, status, submission_method=""):
     if status == "Submitted":
         if app.status != "Ready to Submit" or not app.submission_package:
             frappe.throw("Create a frozen submission package before recording submission")
+        package = frappe.get_doc("Funding Package", app.submission_package)
+        if package.application != app.name or package.business_id != app.business_id or package.input_signature != _package_input_signature(app):
+            frappe.throw("The application, requirements or supporting material changed after this package was created. Create a fresh package before recording submission.")
         if planning.role(planning.access(app.business_id)) != "Owner":
             frappe.throw("Only the business owner can record submission", frappe.PermissionError)
         app.submitted_at = frappe.utils.now_datetime()
@@ -896,9 +893,53 @@ def transition(application, status, submission_method=""):
 
 
 def _file_bytes(evidence):
-    f = frappe.get_doc("File", {"file_url": evidence.file})
+    f = file_security.attached_private_file(evidence.file, EVIDENCE, evidence.name)
     content = f.get_content()
     return content.encode("utf-8") if isinstance(content, str) else content, f.file_name
+
+
+def _package_input_signature(app, file_snapshots=None):
+    requirements = [{"requirement": r.requirement, "type": r.requirement_type, "applicability": r.applicability,
+        "confirmation": r.confirmation, "status": r.evidence_status, "source_url": r.source_url,
+        "source_quote": r.source_quote, "source_location": r.source_location, "retrieved_at": str(r.retrieved_at),
+        "source_record": r.source_record, "evidence": r.evidence} for r in app.requirements]
+    source_ids = sorted({r.source_record for r in app.requirements if r.source_record})
+    sources = []
+    for source_id in source_ids:
+        source = frappe.get_doc(SOURCE, source_id)
+        sources.append({"name": source.name, "url": source.source_url, "retrieved_at": str(source.retrieved_at),
+            "content_hash": source.content_hash, "status": source.status, "text": source.snapshot_text})
+    files = file_snapshots
+    if files is None:
+        files = []
+        for name in sorted({r.evidence for r in app.requirements if r.evidence
+            and r.requirement_type in ("Required", "Conditional") and r.applicability != "Does not apply"}):
+            evidence = frappe.get_doc(EVIDENCE, name)
+            content, filename = _file_bytes(evidence)
+            files.append({"evidence": evidence.name, "modified": str(evidence.modified), "file": evidence.file,
+                "filename": filename, "sha256": hashlib.sha256(content).hexdigest()})
+    linked = {}
+    plan_name = app.business_plan or planning.access(app.business_id).plan_id
+    if plan_name:
+        plan = frappe.get_doc("Business Plan", plan_name)
+        linked["business_plan"] = {"name": plan.name, "modified": str(plan.modified)}
+    channel = frappe.get_doc(CHANNEL, app.channel)
+    linked["funding_channel"] = {"name": channel.name, "modified": str(channel.modified)}
+    if app.forecast_revision:
+        revision = planning.get(planning.REV, planning.access(app.business_id), app.forecast_revision)
+        linked["forecast_revision"] = {"name": revision.name, "modified": str(revision.modified)}
+    if app.actuals_period:
+        linked["actuals"] = [{"name": x.name, "modified": str(x.modified)} for x in planning.find(planning.ACT, planning.access(app.business_id)) if x.record_key <= app.actuals_period]
+    if app.pitch_deck:
+        deck = frappe.get_doc("Business Pitch Deck", app.pitch_deck)
+        deck.check_permission("read")
+        linked["pitch_deck"] = {"name": deck.name, "modified": str(deck.modified)}
+    payload = {"application": app.name, "business": app.business_id, "channel": app.channel,
+        "request": {key: app.get(key) for key in ("application_title", "requested_amount", "currency", "purpose", "timing", "eligibility_notes", "application_due_date")},
+        "source_checked_at": str(app.source_checked_at), "business_plan": app.business_plan,
+        "forecast_revision": app.forecast_revision, "actuals_period": app.actuals_period, "pitch_deck": app.pitch_deck,
+        "requirements": requirements, "sources": sources, "files": files, "linked": linked}
+    return hashlib.sha256(providers.serialize(payload).encode("utf-8")).hexdigest()
 
 
 @frappe.whitelist(methods=["POST"])
@@ -916,7 +957,9 @@ def create_package(application):
         if e.business_id != app.business_id:
             frappe.throw("Evidence belongs to another business", frappe.PermissionError)
         content, fname = _file_bytes(e)
-        files.append({"name": e.name, "title": e.title, "filename": fname, "content_sha256": hashlib.sha256(content).hexdigest()})
+        files.append({"name": e.name, "title": e.title, "filename": fname,
+            "modified": str(e.modified), "file": e.file,
+            "content_sha256": hashlib.sha256(content).hexdigest(), "_content": content})
     requirements = [{"requirement": r.requirement, "type": r.requirement_type, "confirmation": r.confirmation, "status": r.evidence_status, "source_url": r.source_url, "source_quote": r.source_quote, "source_location": r.source_location, "retrieved_at": str(r.retrieved_at), "evidence": r.evidence} for r in app.requirements]
     source_ids = sorted({r.source_record for r in app.requirements if r.source_record})
     source_snapshots = []
@@ -942,11 +985,17 @@ def create_package(application):
         deck = frappe.get_doc("Business Pitch Deck", app.pitch_deck)
         deck.check_permission("read")
         pitch_snapshot = {"name": deck.name, "modified": str(deck.modified), "title": deck.pitch_title, "reviewed": bool(deck.reviewed), "slides": [{"title": s.title, "body": s.body, "notes": s.notes} for s in deck.slides], "chart_snapshot": deck.chart_snapshot}
+    file_manifest = [{key: value for key, value in item.items() if key != "_content"} for item in files]
     manifest = {"application": app.name, "business": app.business_id, "channel": app.channel, "created_at": str(frappe.utils.now_datetime()), "created_by": frappe.session.user,
         "request": {"title": app.application_title, "amount": app.requested_amount, "currency": app.currency, "purpose": app.purpose, "timing": app.timing},
         "source_checked_at": str(app.source_checked_at), "business_plan": app.business_plan, "forecast_revision": app.forecast_revision, "actuals_period": app.actuals_period, "pitch_deck": app.pitch_deck,
-        "requirements": requirements, "official_source_snapshots": source_snapshots, "files": files, "linked_material": {"business_plan": plan_snapshot, "forecast_revision": forecast_snapshot, "actuals": actuals_snapshot, "pitch_deck": pitch_snapshot}}
-    package = frappe.get_doc(dict(doctype="Funding Package", application=app.name, business_id=app.business_id, created_at=frappe.utils.now_datetime(), created_by=frappe.session.user, manifest_json=json.dumps(manifest, ensure_ascii=False, indent=2)))
+        "requirements": requirements, "official_source_snapshots": source_snapshots, "files": file_manifest, "linked_material": {"business_plan": plan_snapshot, "forecast_revision": forecast_snapshot, "actuals": actuals_snapshot, "pitch_deck": pitch_snapshot}}
+    input_signature = _package_input_signature(app, [{"evidence": item["name"], "modified": item["modified"],
+        "file": item["file"], "filename": item["filename"], "sha256": item["content_sha256"]} for item in files])
+    manifest["input_signature"] = input_signature
+    package = frappe.get_doc(dict(doctype="Funding Package", application=app.name, business_id=app.business_id,
+        input_signature=input_signature, created_at=frappe.utils.now_datetime(), created_by=frappe.session.user,
+        manifest_json=json.dumps(manifest, ensure_ascii=False, indent=2)))
     package.insert(ignore_permissions=True)
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -961,9 +1010,8 @@ def create_package(application):
             zf.writestr("pitch-deck.json", json.dumps(pitch_snapshot, ensure_ascii=False, indent=2))
         for item in files:
             ev = frappe.get_doc(EVIDENCE, item["name"])
-            content, fname = _file_bytes(ev)
-            safe = re.sub(r"[^A-Za-z0-9._-]+", "_", fname)
-            zf.writestr("evidence/" + ev.name + "_" + safe, content)
+            safe = re.sub(r"[^A-Za-z0-9._-]+", "_", item["filename"])
+            zf.writestr("evidence/" + ev.name + "_" + safe, item["_content"])
     from frappe.utils.file_manager import save_file
     fd = save_file(f"funding-{app.name}-{package.name}.zip", archive.getvalue(), package.doctype, package.name, is_private=1)
     package.archive_file = fd.file_url

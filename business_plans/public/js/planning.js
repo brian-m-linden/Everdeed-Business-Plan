@@ -1165,7 +1165,7 @@
           const unknowns = p.remaining_unknowns?.length ? `<p><strong>Still unknown:</strong> ${p.remaining_unknowns.map(e).join(" · ")}</p>` : "";
           const risks = p.risks?.length ? `<p><strong>Consider:</strong> ${p.risks.map(e).join(" · ")}</p>` : "";
           frappe.confirm(`<p><strong>Suggested route · ${e(info.flow_point)}</strong></p><p>${e(p.rationale)}</p><ol>${tasks}</ol>${unknowns}${risks}<p>Review this suggestion. Applying it records the previous route, this route, and the AI prompt details in your history.</p>`, async () => {
-            try { await founderApi("apply_reorganization", { business_id: id, task_id: task.id, reason: v.reason, context_signature: result.context_signature, policy_signature: result.policy_signature, proposal: JSON.stringify(p), provider: result.provider, model: result.model, prompt_revision: result.prompt_revision }); await reload(); }
+            try { await founderApi("apply_reorganization", { business_id: id, task_id: task.id, reason: v.reason, context_signature: result.context_signature, policy_signature: result.policy_signature, proposal_id: result.proposal_id, proposal: JSON.stringify(p) }); await reload(); }
             catch (error) { frappe.msgprint({ title: "Route needs a fresh review", message: e(error.message || "The founder context changed. Request a new suggestion."), indicator: "orange" }); }
           });
         },
