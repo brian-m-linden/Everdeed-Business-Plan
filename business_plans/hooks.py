@@ -39,6 +39,9 @@ has_permission = {
 doctype_js["Planning Desk"] = "public/js/planning.js"
 doctype_js["Funding Desk"] = "public/js/funding_desk.js"
 doctype_js["Validation Desk"] = "public/js/validation_desk.js"
+doctype_js["Business Development Desk"] = "public/js/development.js"
+
+has_permission["Business Development Record"] = "business_plans.development.has_permission"
 
 has_permission.update(
     {
@@ -112,3 +115,4 @@ permission_query_conditions = {
     "Coordination Request Event": "business_plans.coordination.permission_query",
     "Founder Coordination Summary": "business_plans.coordination.permission_query",
 }
+permission_query_conditions["Business Development Record"] = "business_plans.development.permission_query"

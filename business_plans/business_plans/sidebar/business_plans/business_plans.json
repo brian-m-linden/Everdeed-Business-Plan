@@ -20,6 +20,13 @@
       "child": 1
     },
     {
+      "label": "Business Development",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Business Development Desk",
+      "child": 1
+    },
+    {
       "label": "Business Plan",
       "type": "Link",
       "link_type": "DocType",

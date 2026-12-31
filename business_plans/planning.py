@@ -268,9 +268,12 @@ def initialize(b, t):
 
 def wizard(options):
     opt = options.get("option", OPTIONS[0])
+    industry = options.get("industry")
+    if isinstance(industry, str):
+        industry = [value.strip() for value in industry.split(",") if value.strip()]
     t = template(
         opt,
-        options.get("industry"),
+        industry,
         bool(options.get("illustrative")),
         options.get("framework"),
     )
@@ -335,6 +338,8 @@ def create(options, preview=1):
             jurisdiction=opt["jurisdiction"],
             framework=t["framework"],
             industry=t["industry"],
+            industries=t.get("industries", [t["industry"]]),
+            industry_guidance=t.get("industry_guidance", []),
             version=VERSION,
             illustrative=t["illustrative"],
         )

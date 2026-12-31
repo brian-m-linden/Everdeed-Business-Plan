@@ -224,9 +224,9 @@
           ),
           field(
             "industry",
-            "Industry · blank uses the template",
-            "Select",
-            "\n" + cat.industries.join("\n"),
+            "Industry models · leave blank for the example, or combine with commas",
+            "Data",
+            null,
           ),
           field(
             "name",

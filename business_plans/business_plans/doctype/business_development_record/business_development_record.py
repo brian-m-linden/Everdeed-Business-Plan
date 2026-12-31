@@ -1,0 +1,3 @@
+from business_plans.development import DevelopmentRecord
+
+BusinessDevelopmentRecord = DevelopmentRecord

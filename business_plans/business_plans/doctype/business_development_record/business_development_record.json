@@ -1,0 +1,97 @@
+{
+  "doctype": "DocType",
+  "name": "Business Development Record",
+  "module": "Business Plans",
+  "autoname": "format:BDR-{#####}",
+  "title_field": "title",
+  "track_changes": 1,
+  "fields": [
+    {
+      "fieldname": "record_type",
+      "label": "Record Type",
+      "fieldtype": "Select",
+      "options": "Establishment\nOffering\nCapital Plan\nBusiness Risk\nPlan Profile\nPlan Version",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "business_id",
+      "label": "Planning Business",
+      "fieldtype": "Link",
+      "options": "Planning Business",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "title",
+      "label": "Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "payload",
+      "label": "Structured Details",
+      "fieldtype": "Long Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "reference_id",
+      "label": "Related Record",
+      "fieldtype": "Dynamic Link",
+      "options": "reference_doctype"
+    },
+    {
+      "fieldname": "reference_doctype",
+      "label": "Reference DocType",
+      "fieldtype": "Link",
+      "options": "DocType",
+      "depends_on": "eval:doc.reference_id"
+    },
+    {
+      "fieldname": "owner",
+      "label": "Created By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    }
+  ],
+  "field_order": [
+    "record_type",
+    "business_id",
+    "title",
+    "status",
+    "payload",
+    "reference_id",
+    "reference_doctype",
+    "owner"
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Planning User",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "Pitch Author",
+      "read": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}

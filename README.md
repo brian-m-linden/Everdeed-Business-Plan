@@ -15,6 +15,7 @@ Everdeed Business Plans helps owners turn a plan into a living management tool: 
 - **Validate the opportunity.** EverDeed Validation organizes customer claims, evidence, practical tests and owner decisions around five commercial questions. Compare the alternatives customers already use under **Who is affected?** AI can review the founder's notes against selected evidence without treating suggestions as facts. Prospects can move into ERPNext CRM and stay linked as Leads become Opportunities or Customers.
 - **Keep the founder in the plan.** The required **The Founder Is a Person** section turns time, capital, funding timing, personal priorities and unknowns into expandable win requirements. When a route becomes unworkable, AI can suggest a new one from the founder's private context. The founder reviews the suggestion before applying it, and accepted reorganizations retain a clear before-and-after history.
 - **Let opportunities keep moving at a human pace.** Part-time, full-time, paused and shelved engagement states are independent of lifecycle stage. A founder can return to an opportunity without losing its evidence or decisions, and can reorganize a blocked requirement while keeping protected time and capital boundaries authoritative.
+- **Prepare the business around the opportunity.** Business Development tracks jurisdiction-specific establishment requirements, product and service economics, financing and contingencies, then compiles selected approved records into frozen audience-specific plans.
 
 Financial calculations stay deterministic. AI is optional and can help draft or review material without directly changing approved financial figures. ERPNext Project conversion is also optional; selected work becomes a one-time snapshot, ready for assignment and follow-up in ERPNext.
 
@@ -34,9 +35,22 @@ Validated with Frappe **16.1.1** and ERPNext **16.0.0**. ERPNext is optional.
 
 After installation, assign **Pitch Author** to authors and open a saved **Business Plan** to enter Pitch Studio. Administrators can configure AI under **Business Plans → Settings → AI Configuration**; AI is off by default.
 
+## Business Development
+
+The Business Development Desk adds five connected tools without replacing Planning Desk:
+
+- **Establishment:** requirements start unknown and proportionate. Founders retrieve and quote official sources before confirming applicability, mark satisfied or inapplicable items with a reason, and turn work into Planning Actions or ERPNext Tasks. Canada’s federal and provincial/territorial source domains are supported; municipal requirements still need local research and confirmation.
+- **Offerings:** record customer outcomes, pricing, direct costs, labour, delivery dependencies and practical capacity. A reviewed action adds revenue and direct-cost assumptions to a new forecast revision. ERPNext Item creation is optional and requires a separate confirmation.
+- **Capital plan:** distinguish uses of funds from considered, applied, conditional, approved and received capital. Applications and offers never count as cash. Received loan funding can add a deterministic repayment and interest schedule to a reviewed forecast revision. Loan and equity calculators are scenario-only.
+- **Risks:** record evidence, triggers, mitigation and contingencies, with optional links to opportunities, milestones, forecast scenarios and linked ERPNext Projects. Activating a contingency creates a Planning Action.
+- **Plan compiler:** select Traditional or Lean sections, published forecast revisions, actual periods, reviewed pitch decks and validation evidence. Frozen versions retain an exact snapshot and SHA-256 digest with private PDF and editable DOCX exports; a spreadsheet is included when financial data is selected. Private founder context is excluded by default.
+
+The industry library offers editable starting models for professional services, manufacturing, retail, restaurants and food services, trades and contracting, software and SaaS, e-commerce, rental/asset-based businesses, and user-defined businesses. Users can combine models. Industry guidance covers economics and operations; it does not prescribe marketing or customer-acquisition tactics.
+
 ## Learn more
 
 - [Planning Desk, forecasting and ERPNext Project conversion](docs/planning.md)
+- [Business Development workflows, source scope and limitations](docs/development.md)
 - [Founder Capacity and Program Coordination](docs/planning.md#founder-capacity-and-program-coordination)
 - [Pitch Studio and AI deployment guide](docs/pitch-studio.md)
 - [Funding Desk application workflow and AI source checks](docs/funding-desk.md)

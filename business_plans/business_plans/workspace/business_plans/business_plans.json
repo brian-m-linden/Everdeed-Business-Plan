@@ -21,6 +21,12 @@
       "link_to": "Planning Desk"
     },
     {
+      "label": "Business Development",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Business Development Desk"
+    },
+    {
       "label": "Funding Desk",
       "type": "Link",
       "link_type": "DocType",
