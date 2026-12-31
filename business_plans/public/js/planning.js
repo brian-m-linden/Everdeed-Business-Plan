@@ -158,12 +158,24 @@
     root.closest(".page-container").addClass("everdeed-planning-desk");
     frm.page.wrapper.find(".form-sidebar, .form-footer").hide();
     if (frm.dashboard?.wrapper) frm.dashboard.wrapper.hide();
+    const emptySetupDraft = () => ({
+      mode: "new", name: "", stage: "Startup", option: "Blank Lean", framework: "Lean",
+      industry: "", jurisdiction: "Canada", region: "Nova Scotia", municipality: "",
+      currency: "CAD", start: frappe.datetime.get_today().slice(0, 7), fiscal: "1", illustrative: false,
+      time_certainty: "Unknown", time_hours: "", time_constraints: "", time_next_step: "",
+      money_certainty: "Unknown", capital_available: "", capital_protected: "", capital_notes: "", money_next_step: "",
+      funding_certainty: "Unknown", funding_when: "", funding_amount: "", funding_purpose: "", funding_next_step: "",
+      priorities: "", priorities_next_step: "", unknowns: "", unknowns_next_step: "",
+    });
       let cat = await api("catalog"),
-      id = frm.bp_id || cat.businesses[0]?.id,
+      homeData,
+      setupDraft = {...emptySetupDraft(), ...(cat.setup?.draft || {})},
+      setupStep = cat.setup?.current_step || 1,
+      id = frm.bp_id || cat.setup?.selected_business || cat.businesses[0]?.id,
       state,
       founderContext,
       capacityBoard,
-      tab = "Overview",
+      tab = cat.setup?.required ? "Setup" : "Home",
       model;
     const founderApi = async (method, args = {}) =>
       (await frappe.call({ method: "business_plans.founder_context." + method, args, freeze: true })).message;
@@ -175,7 +187,18 @@
       return button(name, label, primary);
     };
     const reload = async (revision) => {
-      cat = await api("catalog");
+      homeData = await api("home");
+      cat = homeData.catalog;
+      if (homeData.setup?.required) {
+        setupDraft = {...emptySetupDraft(), ...(homeData.setup.draft || setupDraft)};
+        setupStep = homeData.setup.current_step || setupStep;
+        tab = "Setup";
+      } else if (tab === "Setup") {
+        tab = "Home";
+      }
+      if (!id || !cat.businesses.some((business) => business.id === id)) {
+        id = frm.bp_id = homeData.setup?.selected_business || cat.businesses[0]?.id;
+      }
       const b = cat.businesses.find((b) => b.id === id);
       state =
         b && !b.legacy
@@ -189,7 +212,6 @@
         try { capacityBoard = await coordinationApi("board", { business_id:id }); }
         catch (_) { capacityBoard = null; }
       }
-      if (!founderContext?.complete) tab = "The Founder Is a Person";
       model = state?.model;
       draw();
     };
@@ -202,87 +224,127 @@
       if (refresh) await reload();
       return result;
     };
-    const wizard = (legacy) =>
-      ask(
-        "Create a business plan",
-        [
-          pick("stage", "Business stage", ["Startup", "Established"]),
-          pick("option", "Template", cat.options),
-          field(
-            "copy_from",
-            "Or copy a business you own",
-            "Select",
-            [
-              "",
-              ...cat.businesses
-                .filter((b) => !b.legacy)
-                .map((b) => b.id + " · " + b.name),
-            ].join("\n"),
-          ),
-          field(
-            "framework",
-            "Framework · blank uses the template",
-            "Select",
-            "\nTraditional\nLean",
-          ),
-          field(
-            "industry",
-            "Industry models · leave blank for the example, or combine with commas",
-            "Data",
-            null,
-          ),
-          field(
-            "name",
-            "Business name",
-            "Data",
-            null,
-            legacy ? cat.businesses.find((b) => b.id === id).name : "",
-            true,
-          ),
-          pick("jurisdiction", "Jurisdiction", ["Neutral", "United States"]),
-          pick("currency", "Currency", [
-            "CAD",
-            "USD",
-            "GBP",
-            "EUR",
-            "JPY",
-            "KWD",
-          ]),
-          field(
-            "start",
-            "First month, including historical actuals (YYYY-MM)",
-            "Data",
-            null,
-            frappe.datetime.get_today().slice(0, 7),
-            true,
-          ),
-          field("fiscal", "Fiscal start month (1–12)", "Int", null, 1, true),
-          field("illustrative", "Include illustrative amounts", "Check"),
-        ],
-        async (o) => {
-          if (legacy) o.legacy = id;
-          if (o.copy_from) o.copy_from = o.copy_from.split(" · ")[0];
-          const preview = await api("create", { options: JSON.stringify(o) });
-          frappe.confirm(
-            "<b>" +
-              e(o.name) +
-              "</b><p>" +
-              e(preview.attribution) +
-              "</p>" +
-              details(preview) +
-              "Create this independent plan?",
-            async () => {
-              id = frm.bp_id = await api("create", {
-                options: JSON.stringify(o),
-                preview: 0,
-              });
-              tab = "Overview";
-              await reload();
-            },
-          );
-        },
-        "Review",
-      );
+    const beginSetup = () => {
+      setupStep = (homeData?.setup?.required || Object.keys(homeData?.setup?.draft || {}).length) ? homeData.setup.current_step || 1 : 1;
+      setupDraft = {...emptySetupDraft(), ...(homeData?.setup?.draft || {})};
+      tab = "Setup";
+      draw();
+    };
+    const startFreshPlan = () => {
+      setupDraft = emptySetupDraft();
+      setupStep = 1;
+      tab = "Setup";
+      draw();
+    };
+    const setupField = (name, label, type = "text", choices = [], hint = "") => {
+      const value = setupDraft[name] ?? "";
+      const help = hint ? `<small>${e(hint)}</small>` : "";
+      const control = type === "select"
+        ? `<select data-setup-field="${e(name)}">${choices.map(([v, text]) => `<option value="${e(v)}" ${String(value) === String(v) ? "selected" : ""}>${e(text)}</option>`).join("")}</select>`
+        : type === "textarea"
+          ? `<textarea data-setup-field="${e(name)}" rows="3">${e(value)}</textarea>`
+          : type === "checkbox"
+            ? `<label class="bp-setup-check"><input type="checkbox" data-setup-field="${e(name)}" ${value ? "checked" : ""}><span>Keep the template’s illustrative assumptions as a starting point</span></label>`
+            : `<input type="${e(type)}" data-setup-field="${e(name)}" value="${e(value)}">`;
+      return `<label class="${type === "checkbox" ? "bp-setup-field bp-setup-field-check" : "bp-setup-field"}"><span>${e(label)}</span>${control}${help}</label>`;
+    };
+    const setupCapture = () => {
+      root.find("[data-setup-field]").each(function () {
+        const key = this.dataset.setupField;
+        setupDraft[key] = this.type === "checkbox" ? this.checked : this.value;
+      });
+    };
+    const setupOptions = (list) => list.map((item) => [item, item]);
+    const setupPage = () => {
+      const saved = homeData?.setup?.status === "In Progress";
+      const existing = (cat.businesses || []).filter((x) => ["Owner", "Planner"].includes(x.role));
+      const copyable = existing.filter((x) => x.role === "Owner");
+      let body = "";
+      if (setupStep === 1) {
+        body = `<div class="bp-setup-grid">${setupField("mode", "How would you like to begin?", "select", [
+          ["new", "Create a new plan"],
+          ...(existing.length ? [["existing", "Continue with an existing plan"]] : []),
+          ...(copyable.length ? [["copy", "Create a new plan from an existing one"]] : []),
+        ])}${setupDraft.mode === "existing" ? setupField("existing_business", "Choose your existing plan", "select", existing.map((x) => [x.id, x.name])) : ""}${setupDraft.mode === "copy" ? setupField("copy_from", "Start from this plan", "select", copyable.map((x) => [x.id, x.name])) : ""}${setupDraft.mode !== "existing" ? `${setupField("name", "What should we call this business?", "text", [], "You can change the name later.")}${setupField("stage", "Where is the business today?", "select", [["Startup", "Starting or pre-revenue"], ["Established", "Already operating"]])}${setupField("option", "Starting framework", "select", setupOptions(cat.options || []))}${setupField("framework", "Plan structure", "select", [["Traditional", "Traditional"], ["Lean", "Lean"]])}${setupField("industry", "Industry models", "text", [], "Optional. Combine models with commas; all assumptions remain editable.")}${setupField("jurisdiction", "Primary jurisdiction", "select", [["Canada", "Canada"], ["United States", "United States"], ["Neutral", "Jurisdiction-neutral / other"]])}${setupDraft.jurisdiction === "Canada" ? setupField("region", "Province or territory", "select", setupOptions(["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories", "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"])) : setupField("region", "State, province or region")}${setupField("municipality", "Municipality or community")}${setupField("currency", "Planning currency", "select", setupOptions(["CAD", "USD", "GBP", "EUR", "JPY", "AUD", "NZD"]))}${setupField("start", "First forecast month", "month")}${setupField("fiscal", "Fiscal year starts in", "select", Array.from({length: 12}, (_, i) => [String(i + 1), new Date(2000, i, 1).toLocaleString(undefined, {month: "long"})]))}${setupField("illustrative", "Illustrative financial assumptions", "checkbox")}` : ""}</div>`;
+      } else if (setupStep === 2) {
+        body = `<p class="bp-setup-copy">These are planning inputs, not a test of commitment. Estimates are welcome. If you do not know an answer, choose Unknown and add a practical way to learn it.</p><div class="bp-setup-grid">${setupField("time_certainty", "How certain are your available hours?", "select", setupOptions(["Known", "Estimate", "Unknown"]))}${setupDraft.time_certainty !== "Unknown" ? setupField("time_hours", "Hours available each week", "number") : setupField("time_next_step", "How will you find out?", "textarea")}${setupField("time_constraints", "What must this work fit around?", "textarea", [], "Include employment, care, health, family and other protected commitments.")}${setupField("money_certainty", "How certain are your available business funds?", "select", setupOptions(["Known", "Estimate", "Unknown"]))}${setupDraft.money_certainty !== "Unknown" ? `${setupField("capital_available", "Capital available to the business", "number")}${setupField("capital_protected", "Capital that must stay protected", "number")}` : setupField("money_next_step", "How will you find out?", "textarea")}${setupField("capital_notes", "What do those amounts include or exclude?", "textarea")}</div>`;
+      } else if (setupStep === 3) {
+        body = `<p class="bp-setup-copy">This is where the plan respects the person building it. Funding is a possibility until it is confirmed; personal priorities remain boundaries you control.</p><div class="bp-setup-grid">${setupField("funding_certainty", "How certain is your funding or income timing?", "select", setupOptions(["Known", "Estimate", "Unknown"]))}${setupDraft.funding_certainty !== "Unknown" ? `${setupField("funding_when", "When might funds or business income be needed?", "text")}${setupField("funding_amount", "Amount needed", "number")}${setupField("funding_purpose", "What would it support?", "textarea")}` : setupField("funding_next_step", "How will you research the timing and amount?", "textarea")}${setupField("priorities", "What parts of your life must this business always respect?", "textarea", [], "These boundaries are private by default and are not included in plans or reports.")}${setupField("priorities_next_step", "How would you like to revisit those boundaries?", "textarea")}${setupField("unknowns", "What is still unclear about this opportunity or your circumstances?", "textarea")}${setupField("unknowns_next_step", "One practical step to investigate the unknowns", "textarea")}</div>`;
+      } else {
+        const mode = setupDraft.mode || "new";
+        const chosen = (mode === "existing" ? existing.find((x) => x.id === setupDraft.existing_business) : mode === "copy" ? existing.find((x) => x.id === setupDraft.copy_from) : null);
+        const name = mode === "existing" ? chosen?.name || "Existing plan" : setupDraft.name || "Your business";
+        body = `<div class="bp-setup-review"><div><small>BUSINESS</small><strong>${e(name)}</strong><span>${e(mode === "existing" ? "Continue with this plan" : mode === "copy" ? `Independent copy of ${chosen?.name || "an existing plan"}` : `${setupDraft.stage} · ${setupDraft.jurisdiction} · ${setupDraft.currency}`)}</span></div><div><small>PLAN</small><strong>${e(setupDraft.option || "Existing plan")}</strong><span>${e(setupDraft.framework || "Current framework")} · ${e(setupDraft.industry || "Industry model to be selected later")}</span></div><div><small>FOUNDER CAPACITY</small><strong>${e(setupDraft.time_certainty || "Unknown")} · ${e(setupDraft.money_certainty || "Unknown")}</strong><span>Available time, working capital and protected boundaries stay attached to this business privately.</span></div><div><small>FUNDING AND PRIORITIES</small><strong>${e(setupDraft.funding_certainty || "Unknown")}</strong><span>Timing, personal priorities and remaining unknowns will become reviewable win requirements.</span></div></div><p class="bp-setup-copy">Nothing is shared with a provider or support organization. Your plan and private founder context are saved to this site. You can revise the assumptions as circumstances change.</p>`;
+      }
+      const labels = ["Choose a starting point", "Time and capital", "Funding and life", "Review and begin"];
+      return `<section class="bp-setup"><div class="bp-setup-head"><div><div class="bp-kicker">${saved ? "PICK UP WHERE YOU LEFT OFF" : "A GOOD PLAN STARTS WITH REAL LIFE"}</div><h2>${setupStep === 4 ? "Ready to begin?" : labels[setupStep - 1]}</h2><p>${setupStep === 1 ? "Set up a new business plan or continue with one you already have." : setupStep === 2 ? "This helps keep your first steps inside your available time and safe capital." : setupStep === 3 ? "Make space for funding timing, personal priorities and what you still need to learn." : "Review the basics. The setup is editable, private and designed to change as you learn."}</p></div><span class="bp-setup-progress">STEP ${setupStep} OF 4</span></div><div class="bp-setup-steps">${labels.map((label, index) => `<div class="${index + 1 === setupStep ? "active" : index + 1 < setupStep ? "done" : ""}"><span>${String(index + 1).padStart(2, "0")}</span>${e(label)}</div>`).join("")}</div><div class="bp-setup-body">${body}</div><div class="bp-setup-nav">${setupStep > 1 ? bind("setup_back", "Back", () => advanceSetup(-1)) : `<span class="bp-setup-why">This setup is required because planning without your time, capital limits and protected priorities can create pressure that a plan should help you avoid.</span>`}<div>${setupStep < 4 ? bind("setup_next", "Continue", () => advanceSetup(1), true) : bind("setup_finish", "Create my plan", finishSetup, true)}</div></div></section>`;
+    };
+    const advanceSetup = async (direction) => {
+      setupCapture();
+      const mode = setupDraft.mode || "new";
+      if (direction > 0 && setupStep === 1) {
+        if (mode === "new" && !String(setupDraft.name || "").trim()) return frappe.msgprint("Add a business name to continue.");
+        if (mode === "existing" && !setupDraft.existing_business) return frappe.msgprint("Choose the existing plan to continue.");
+        if (mode === "copy" && !setupDraft.copy_from) return frappe.msgprint("Choose the plan to use as a starting point.");
+        if (mode !== "existing" && !/^\d{4}-\d{2}$/.test(setupDraft.start || "")) return frappe.msgprint("Choose the first forecast month.");
+      }
+      if (direction > 0 && setupStep === 2) {
+        if (!String(setupDraft.time_constraints || "").trim()) return frappe.msgprint("Record what your available time needs to fit around.");
+        if (setupDraft.time_certainty === "Unknown" && !String(setupDraft.time_next_step || "").trim()) return frappe.msgprint("Add a next step for finding out your available time.");
+        if (setupDraft.time_certainty !== "Unknown" && (setupDraft.time_hours === "" || setupDraft.time_hours == null)) return frappe.msgprint("Enter your available weekly hours, or choose Unknown.");
+        if (setupDraft.money_certainty === "Unknown" && !String(setupDraft.money_next_step || "").trim()) return frappe.msgprint("Add a next step for finding out your available capital.");
+        if (setupDraft.money_certainty !== "Unknown" && (setupDraft.capital_available === "" || setupDraft.capital_available == null || setupDraft.capital_protected === "" || setupDraft.capital_protected == null)) return frappe.msgprint("Enter available and protected capital amounts, including zero where appropriate, or choose Unknown.");
+        if (setupDraft.money_certainty !== "Unknown" && Number(setupDraft.capital_protected) > Number(setupDraft.capital_available)) return frappe.msgprint("Protected capital cannot exceed the amount recorded as available to the business.");
+      }
+      if (direction > 0 && setupStep === 3) {
+        if (setupDraft.funding_certainty === "Unknown" && !String(setupDraft.funding_next_step || "").trim()) return frappe.msgprint("Add a practical next step for researching funding or income timing.");
+        if (setupDraft.funding_certainty !== "Unknown" && (!String(setupDraft.funding_when || "").trim() || setupDraft.funding_amount === "" || setupDraft.funding_amount == null || !String(setupDraft.funding_purpose || "").trim())) return frappe.msgprint("Add the expected timing, amount and purpose, or choose Unknown.");
+        if (!String(setupDraft.priorities || "").trim()) return frappe.msgprint("Record the personal priorities this business needs to respect.");
+        if (!String(setupDraft.unknowns || "").trim() || !String(setupDraft.unknowns_next_step || "").trim()) return frappe.msgprint("Record what remains unknown and one step to investigate it.");
+      }
+      if (setupStep < 4) await api("save_setup_progress", {current_step: setupStep, payload: JSON.stringify(setupDraft)});
+      setupStep = Math.max(1, Math.min(4, setupStep + direction));
+      draw();
+    };
+    const finishSetup = async () => {
+      setupCapture();
+      const plan = {
+        name: setupDraft.name,
+        stage: setupDraft.stage || "Startup",
+        option: setupDraft.option || "Blank Lean",
+        framework: setupDraft.framework || "Lean",
+        industry: setupDraft.industry || "",
+        jurisdiction: setupDraft.jurisdiction || "Neutral",
+        region: setupDraft.region || "",
+        municipality: setupDraft.municipality || "",
+        currency: setupDraft.currency || "CAD",
+        start: setupDraft.start,
+        fiscal: Number(setupDraft.fiscal || 1),
+        illustrative: setupDraft.illustrative ? 1 : 0,
+      };
+      if (setupDraft.mode === "copy") plan.copy_from = setupDraft.copy_from;
+      const values = {
+        plan,
+        existing_business: setupDraft.mode === "existing" ? setupDraft.existing_business : "",
+        founder_intake: {answers: {
+          time: {certainty: setupDraft.time_certainty, hours_per_week: setupDraft.time_hours, constraints: setupDraft.time_constraints, next_step: setupDraft.time_next_step},
+          money: {certainty: setupDraft.money_certainty, currency: plan.currency, available_capital: setupDraft.capital_available, protected_capital: setupDraft.capital_protected, notes: setupDraft.capital_notes, next_step: setupDraft.money_next_step},
+          funding: {certainty: setupDraft.funding_certainty, needed_by: setupDraft.funding_when, amount: setupDraft.funding_amount, purpose: setupDraft.funding_purpose, next_step: setupDraft.funding_next_step},
+          priorities: {protected: setupDraft.priorities, next_step: setupDraft.priorities_next_step},
+          unknowns: {items: setupDraft.unknowns, next_step: setupDraft.unknowns_next_step},
+        }},
+      };
+      try {
+        const result = await api("complete_setup", {values: JSON.stringify(values)});
+        id = frm.bp_id = result.business_id;
+        setupDraft = {};
+        tab = "Home";
+        await reload();
+        frappe.show_alert({message: "Your planning workspace is ready. Your first route fits the boundaries you recorded.", indicator: "green"});
+      } catch (error) {
+        frappe.msgprint({title: "A little more detail is needed", message: e(error.message || "Check the required setup answers and try again."), indicator: "orange"});
+      }
+    };
     function edit(index) {
       const r = model.lines[index] || {};
       const fields = [
@@ -1246,33 +1308,55 @@
       }, "Create and export");
       target.html(`<style>.bp-capacity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bp-capacity-meter,.bp-coord-card{min-width:0;background:var(--card-bg);border:1px solid var(--border-color);border-radius:12px;padding:14px;margin:8px 0}.bp-capacity-meter strong,.bp-capacity-meter span{display:block}.bp-capacity-meter span{margin-top:4px}.bp-capacity-track{height:10px;border-radius:12px;background:var(--subtle-fg);overflow:hidden;margin:12px 0 7px}.bp-capacity-track i{display:block;height:100%;background:#258270;border-radius:12px}.bp-coord-history{border-top:1px solid var(--border-color);margin-top:10px;padding-top:4px}.bp-coord-history p{overflow-wrap:anywhere}.bp-coord-actions{display:flex;gap:8px;flex-wrap:wrap}.bp-coord-note{margin:12px 0;padding:12px;border-left:3px solid #65a28a;background:var(--subtle-fg)}@media(max-width:700px){.bp-capacity-grid{grid-template-columns:1fr}}</style><div class="bp-coord"><div class="bp-coord-note">Capacity is based on your recorded available hours and the activities entered for this period. Unrecorded work is not inferred. Nothing here is sent to a support organization automatically.</div><div class="bp-capacity-grid">${bar("Time", timeText, ind.time_used_percent, timeNote)}${bar("Administrative effort", `${hours(ind.administrative_minutes)} recorded in this period`, ind.administrative_percent_of_available, adminNote)}</div><p class="text-muted">Selected period: ${e(data.period_start)} to ${e(data.period_end)}. Time includes all actual activity; administrative effort is a subset. Expected activities remain separate.</p><p class="text-muted">${hours(ind.capacity_returned_minutes)} of founder capacity recorded as returned through support · ${hours(ind.displaced_development_minutes)} of business development time recorded as displaced.</p><div class="bp-coord-actions">${bind("coord_period", "Change period", () => ask("Choose a capacity period", [field("start", "From", "Date", null, data.period_start, true), field("end", "Through", "Date", null, data.period_end, true)], x => loadCoordinationPanel(x.start, x.end, breakdownBy)))}${bind("coord_breakdown", "Choose breakdown", () => ask("Explore recorded capacity by", [pick("dimension", "Group by", ["activity", "commitment", "opportunity", "organization", "program", "category"], breakdownBy)], x => loadCoordinationPanel(data.period_start, data.period_end, x.dimension)))}${bind("coord_activity", "Record capacity activity", () => ask("Record an expected or actual activity", [field("activity_date", "Date", "Date", null, frappe.datetime.get_today(), true), pick("record_type", "Record type", ["Expected", "Actual"], "Actual"), pick("resource_area", "Capacity area", ["Time", "Administrative Effort"], "Time"), field("category", "Category", "Data", null, "", true), field("activity", "Activity or work item", "Small Text", null, "", true), field("minutes", "Minutes", "Int", null, 0, true), field("organization", "Support organization", "Link", "Support Organization"), field("program", "Support program", "Link", "Support Program"), field("commitment", "Related commitment", "Link", "Founder Capacity Commitment"), field("opportunity", "Related opportunity", "Link", "Product Validation"), field("work_item_key", "Comparable work item key", "Data"), field("evidence_doctype", "Evidence type", "Link", "DocType"), field("evidence_name", "Evidence record", "Dynamic Link", "evidence_doctype"), field("evidence_file", "Private supporting file", "Attach"), field("benefit_observed", "Benefit or outcome observed", "Small Text"), field("capacity_returned_minutes", "Founder capacity returned (minutes)", "Int", null, 0), field("displaced_development_minutes", "Business development time displaced (minutes)", "Int", null, 0), field("source_notes", "Source and context", "Small Text")], async v => { await coordinationApi("add_activity", {business_id:id, values:JSON.stringify(v)}); draw(); }, "Save activity"))}${bind("coord_commitment", "Add a commitment", () => ask("Record a support commitment", [field("commitment", "Commitment", "Data", null, "", true), field("organization", "Support organization", "Link", "Support Organization", null, true), field("program", "Program", "Link", "Support Program"), field("category", "Administrative category", "Data"), field("participation_requirement", "Requirement or agreement", "Small Text"), field("expected_minutes", "Expected minutes per period", "Int", null, 0), pick("period", "Expected period", ["One-time", "Weekly", "Monthly", "Quarterly"], "Monthly"), field("due_date", "Next due date", "Date"), field("expected_outcome", "Expected outcome or benefit", "Small Text"), pick("status", "Status", ["Considering", "Accepted", "Active", "Completed", "Withdrawn"], "Considering"), field("notes", "Founder notes", "Small Text")], async v => { await coordinationApi("add_commitment", {business_id:id, values:JSON.stringify(v)}); draw(); }, "Save commitment"))}${bind("coord_update_commitment", "Update commitment status", () => ask("Update a founder-owned commitment", [field("record_name", "Commitment record", "Link", "Founder Capacity Commitment", null, true), pick("status", "Status", ["Considering", "Accepted", "Active", "Completed", "Withdrawn"], "Considering")], async values => { await coordinationApi("update_commitment", {name:values.record_name, values:JSON.stringify({status:values.status})}); draw(); }, "Save status"))}${bind("coord_request", "Create coordination request", () => ask("Create a private coordination request", [field("organization", "Support organization", "Link", "Support Organization", null, true), field("program", "Program", "Link", "Support Program"), pick("request_type", "What would help?", ["Clarification", "Assistance", "Rescheduling", "Accommodation", "Consolidate reporting", "Change commitments", "Resolve concern", "Other"], "Clarification"), field("subject", "Request subject", "Data", null, "", true), field("details", "Request details", "Small Text", null, "", true), field("desired_outcome", "Desired outcome", "Small Text"), field("next_follow_up", "Follow-up date", "Date")], async v => { await coordinationApi("add_request", {business_id:id, values:JSON.stringify(v)}); draw(); }, "Save request"))}${bind("coord_summary", "Create coordination summary", summaryAction)}${bind("coord_org_profiles", "Organization profiles", () => frappe.set_route("List", "Support Organization"))}${bind("coord_program_profiles", "Program profiles", () => frappe.set_route("List", "Support Program"))}</div><h4>Capacity by ${e(breakdown.label.toLowerCase())}</h4>${table(breakdownRows, ["item", "time", "administrative_effort", "returned", "business_development_displaced", "activities"])}<h4>Commitments · expected and actual</h4>${table(commitmentRows, ["commitment", "organization", "program", "status", "expected_per_period", "expected_minutes_this_period", "actual_minutes_recorded", "variance_minutes", "comparison_basis", "next_due"])}<h4>Possible duplicated administrative work</h4>${data.possible_overlaps.length ? data.possible_overlaps.map(x => `<details class="bp-coord-card"><summary>Possible overlap · ${e(x.work_item_key)} · ${e(x.organizations.join(", "))}</summary><p>Recorded across different organizations for ${e(x.possible_overlap_minutes)} minutes. Review the underlying entries to confirm whether work can be reused.</p>${details(x.records)}</details>`).join("") : `<p class="text-muted">No matching administrative work keys across organizations in this period. A match signals a coordination opportunity to review; it does not infer a problem.</p>`}<details><summary>Actual capacity activity · ${activityRows.length}</summary>${table(activityRows, ["date", "area", "category", "activity", "minutes", "organization", "program", "opportunity", "benefit", "capacity_returned", "development_time_displaced"])}</details><details><summary>Expected activity · ${expectedRows.length}</summary>${table(expectedRows, ["date", "area", "category", "activity", "expected_minutes", "organization", "program"])}</details><h4>Coordination requests</h4>${requestsHtml}<h4>Shareable coordination summaries</h4><p class="text-muted">Each summary is frozen with your consent and downloaded for you to review and share. No organization or funder is contacted from this screen.</p>${summaryRows}<details><summary>Cooperating organization profile onboarding</summary><p>Profiles document requirements, services, commitments, contacts and official sources so founders and advisors can coordinate from the same information. Formal cooperating organization profiles must include their contact, resolution pathway and official sources before they can be marked ready.</p><p>${bind("coord_org_profiles2", "Review organization profiles", () => frappe.set_route("List", "Support Organization"))} ${bind("coord_program_profiles2", "Review program profiles", () => frappe.set_route("List", "Support Program"))}</p></details></div>`);
     };
+    const capacityMeter = (label, used, available, percent, note) => {
+      const safePercent = Math.max(0, Math.min(100, Number(percent) || 0));
+      return `<div class="bp-home-meter"><div class="bp-home-meter-top"><strong>${e(label)}</strong><span>${e(note)}</span></div><div class="bp-home-track" role="img" aria-label="${e(label)}: ${safePercent}% of recorded availability used"><i style="width:${safePercent}%"></i></div><small>${e(used)} recorded${available ? ` · ${e(available)}` : ""}</small></div>`;
+    };
+    const homeDashboard = () => {
+      const cards = homeData?.businesses || [];
+      const planCards = cards.map((plan) => {
+        const c = plan.capacity;
+        const capacity = c
+          ? `<section class="bp-home-capacity"><div class="bp-home-capacity-head"><div><strong>Founder capacity</strong><small>Recorded activity for this plan · last 7 days</small></div><button type="button" class="btn btn-default btn-xs" data-open-capacity="${e(plan.id)}">Details</button></div>${capacityMeter("Time", `${(Number(c.time_minutes || 0) / 60).toFixed(1)} h`, `${c.available_minutes == null ? "" : `${(Number(c.available_minutes) / 60).toFixed(1)} h available`}`, c.time_used_percent, c.available_minutes == null ? "Availability not set" : "Compared with the time you made available")}${capacityMeter("Administrative effort", `${(Number(c.administrative_minutes || 0) / 60).toFixed(1)} h`, "included in total time", c.administrative_percent_of_available, "Part of recorded activity")}</section>`
+          : `<section class="bp-home-capacity bp-home-capacity-empty"><strong>Founder capacity</strong><p>Complete the private founder setup to see Time and Administrative Effort indicators here.</p></section>`;
+        const opportunities = plan.opportunities.length
+          ? `<div class="bp-home-opportunities">${plan.opportunities.slice(0, 3).map((item) => `<span><b>${e(item.stage)}</b><span class="bp-home-opportunity-copy"><strong>${e(item.title)}</strong><small>${e(item.status)}</small></span></span>`).join("")}${plan.opportunities.length > 3 ? `<small>and ${plan.opportunities.length - 3} more opportunities</small>` : ""}</div>`
+          : `<div class="bp-home-no-opportunity">No opportunity is being tracked yet. Start with the people and problem you want to understand.</div>`;
+        const next = (plan.next_steps || []).slice(0, 3).map((item) => `<li><span>${e(item.kind)}</span>${e(item.text)}</li>`).join("");
+        const blockers = (plan.blockers || []).slice(0, 3).map((item) => `<li>${e(typeof item === "string" ? item : item.text)}</li>`).join("");
+        const status = plan.forecast_stage ? `Forecast · ${plan.forecast_stage}` : "Forecast not configured";
+        return `<article class="bp-home-plan"><header><div><small>BUSINESS PLAN</small><h3>${e(plan.name)}</h3><p>${e(plan.plan_title)} · ${e(plan.plan_status)}</p></div><span class="bp-home-status">${e(status)}</span></header><div class="bp-home-plan-body"><section><h4>Opportunity status</h4>${opportunities}</section><section><h4>Next steps</h4><ol>${next || "<li>Choose one practical next step.</li>"}</ol></section><section class="bp-home-blockers"><h4>Open blockers</h4>${blockers ? `<ul>${blockers}</ul>` : `<p>No blocker is recorded. Uncertainty can still be useful work.</p>`}</section>${capacity}<footer><button type="button" class="btn btn-primary" data-open-plan="${e(plan.id)}">Open workspace</button><button type="button" class="btn btn-default" data-open-validation="${e(plan.id)}">EverDeed Validation</button><button type="button" class="btn btn-default" data-open-funding="${e(plan.id)}">Funding Desk</button></footer></div></article>`;
+      }).join("");
+      const hasDraft = Object.keys(homeData?.setup?.draft || {}).length > 0;
+      return `<section class="bp-home"><div class="bp-home-heading"><div><div class="bp-kicker">YOUR WORKING SPACE</div><h2>Your plans, in motion.</h2><p>See what is moving, what needs attention, and what a manageable next step could be.</p></div>${cat.can_create ? bind("start_plan", hasDraft ? "Continue setup" : "Start a plan", hasDraft ? beginSetup : startFreshPlan, true) : ""}</div><div class="bp-home-note"><strong>Capacity indicators show recorded activity against the time you chose to make available.</strong><span>They are context for coordination, not a rating of you or your business. Each plan is shown on its own; these bars are not added together.</span></div><div class="bp-home-plans">${planCards || `<div class="bp-home-empty"><span class="bp-home-empty-mark">e</span><h3>Start with the business you want to build.</h3><p>Set a few planning basics and the personal boundaries the work needs to respect. The rest can grow with the evidence.</p>${cat.can_create ? bind("start_plan_empty", hasDraft ? "Continue setup" : "Start a plan", hasDraft ? beginSetup : startFreshPlan, true) : "<p>Ask the business owner to add you to a Planning Business.</p>"}</div>`}</div></section>`;
+    };
     function draw() {
       actions = {};
-      const b = cat.businesses.find((x) => x.id === id);
-      let h =
-        style +
-        '<section class="bp"><header class="bp-intro"><div><div class="bp-kicker">EVERDEED BUSINESS PLANS</div><h2>Make the next win more attainable.</h2><p>Move an opportunity forward, work out what needs attention, and keep the plan connected to the life around it.</p></div><div class="bp-intro-mark" aria-hidden="true"><span>e</span></div></header><div class="bp-lifecycle" aria-label="Business lifecycle"><div><span>01</span><strong>Conceptualize</strong><small>Find the opportunity</small></div><div><span>02</span><strong>Prove</strong><small>Learn from evidence</small></div><div><span>03</span><strong>Build</strong><small>Prepare to deliver</small></div><div><span>04</span><strong>Operate</strong><small>Keep adapting</small></div></div><div class="bp-toolbar"><div class="bp-business-select">' +
-        select(
-          "business",
-          cat.businesses.map((x) => [x.id, x.name]),
-          id,
-        ) +
-        '</div><div class="bp-toolbar-actions">' +
-        (cat.can_create
-          ? bind("new", "New plan", () => wizard(false), true)
-          : "") +
-        bind("refresh", "Reload", () => reload()) +
-        "</div></div>";
-      if (!state) {
-        root.html(
-          h +
-            (b
-              ? bind("init", "Configure existing plan", () => wizard(true))
-              : "<p>Create your first plan or ask the business owner to add you.</p>") +
-            "</section>",
-        );
+      const intro = style + '<section class="bp"><header class="bp-intro"><div><div class="bp-kicker">EVERDEED BUSINESS PLANS</div><h2>Make the next win more attainable.</h2><p>Move an opportunity forward, work out what needs attention, and keep the plan connected to the life around it.</p></div><div class="bp-intro-mark" aria-hidden="true"><span>e</span></div></header><div class="bp-lifecycle" aria-label="Business lifecycle"><div><span>01</span><strong>Conceptualize</strong><small>Find the opportunity</small></div><div><span>02</span><strong>Prove</strong><small>Learn from evidence</small></div><div><span>03</span><strong>Build</strong><small>Prepare to deliver</small></div><div><span>04</span><strong>Operate</strong><small>Keep adapting</small></div></div>';
+      const attachBasic = () => root.off(".bp").on("click.bp", "[data-bp]", function () { actions[this.dataset.bp]?.(); });
+      if (tab === "Setup") {
+        root.html(intro + setupPage() + "</section>");
+        attachBasic();
+        root.on("click.bp", "[data-setup-back]", () => advanceSetup(-1));
+        root.on("click.bp", "[data-setup-next]", () => advanceSetup(1));
+        root.on("click.bp", "[data-setup-finish]", finishSetup);
+        root.on("change.bp", "[data-setup-field]", function () {
+          setupCapture();
+          if (["mode", "jurisdiction", "time_certainty", "money_certainty", "funding_certainty"].includes(this.dataset.setupField)) draw();
+        });
         return;
       }
+      if (tab === "Home" || !state) {
+        tab = "Home";
+        root.html(intro + homeDashboard() + "</section>");
+        attachBasic();
+        root.on("click.bp", "[data-open-plan]", function () { id = frm.bp_id = this.dataset.openPlan; tab = "Overview"; reload(); });
+        root.on("click.bp", "[data-open-capacity]", function () { id = frm.bp_id = this.dataset.openCapacity; tab = "Founder Capacity & Coordination"; reload(); });
+        root.on("click.bp", "[data-open-validation]", function () { frappe.route_options = {business_id: this.dataset.openValidation}; frappe.set_route("Form", "Validation Desk", "Validation Desk"); });
+        root.on("click.bp", "[data-open-funding]", function () { frappe.route_options = {business_id: this.dataset.openFunding}; frappe.set_route("Form", "Funding Desk", "Funding Desk"); });
+        return;
+      }
+      let h = intro;
       const { role, result: r } = state,
         owner = role === "Owner",
         editor = owner || role === "Planner",

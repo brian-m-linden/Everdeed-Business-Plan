@@ -16,6 +16,8 @@ BUD = "Planning Budget"
 PER = "Planning Period"
 SCEN = "Forecast Scenario"
 ROLES = ["Owner", "Planner", "Approver", "Reviewer", "Reader"]
+SETUP_DOCTYPE = "Business Plans Setup"
+SETUP_WIZARD_VERSION = 1
 
 
 def pack(data):
@@ -340,6 +342,7 @@ def create(options, preview=1):
             industry=t["industry"],
             industries=t.get("industries", [t["industry"]]),
             industry_guidance=t.get("industry_guidance", []),
+            currency=t["model"].get("currency", opt.get("currency", "CAD")),
             version=VERSION,
             illustrative=t["illustrative"],
         )
@@ -383,9 +386,210 @@ def catalog():
         options=OPTIONS,
         industries=INDUSTRIES,
         businesses=[
-            dict(id=r.name, plan=r.plan_id, **json.loads(r.profile)) for r in rows
+            {
+                **json.loads(r.profile),
+                "id": r.name,
+                "plan": r.plan_id,
+                "role": role(frappe.get_doc(BUS, r.name)),
+            }
+            for r in rows
         ],
+        setup=setup_state(),
     )
+
+
+def setup_state():
+    row = frappe.db.get_value(
+        SETUP_DOCTYPE,
+        {"user": frappe.session.user},
+        ["status", "wizard_version", "current_step", "selected_business", "payload"],
+        as_dict=True,
+    )
+    complete = bool(row and row.status == "Complete" and int(row.wizard_version or 0) >= SETUP_WIZARD_VERSION)
+    payload = {}
+    if row and row.payload:
+        try:
+            payload = frappe.parse_json(row.payload) or {}
+        except Exception:
+            payload = {}
+    return {
+        "required": not complete,
+        "complete": complete,
+        "version": SETUP_WIZARD_VERSION,
+        "saved_version": int(row.wizard_version or 0) if row else 0,
+        "status": row.status if row else "Not started",
+        "current_step": (
+            int(row.current_step or 1)
+            if row and (row.status != "Complete" or payload.get("_active_wizard"))
+            else 1
+        ),
+        "selected_business": row.selected_business if row else None,
+        "draft": (
+            payload.get("draft", {})
+            if payload.get("_active_wizard")
+            else payload if row and row.status != "Complete" else {}
+        ),
+    }
+
+
+def setup_has_permission(doc, user=None, permission_type=None, **kwargs):
+    return bool(doc and doc.user == (user or frappe.session.user))
+
+
+def setup_permission_query(user=None):
+    user = frappe.db.escape(user or frappe.session.user)
+    return f"`tab{SETUP_DOCTYPE}`.`user` = {user}"
+
+
+def _setup_doc():
+    if frappe.session.user == "Guest":
+        frappe.throw("Sign in to save private setup progress", frappe.PermissionError)
+    name = frappe.db.get_value(SETUP_DOCTYPE, {"user": frappe.session.user}, "name")
+    doc = frappe.get_doc(SETUP_DOCTYPE, name, for_update=True) if name else frappe.get_doc({"doctype": SETUP_DOCTYPE, "user": frappe.session.user})
+    doc.flags.setup_service = True
+    return doc
+
+
+@frappe.whitelist(methods=["POST"])
+def save_setup_progress(current_step, payload):
+    try:
+        current_step = int(current_step)
+    except (TypeError, ValueError):
+        frappe.throw("Choose a setup step")
+    if current_step not in (1, 2, 3):
+        frappe.throw("Choose a valid setup step")
+    payload = frappe.parse_json(payload) if isinstance(payload, str) else payload
+    if not isinstance(payload, dict) or len(pack(payload)) > 50000:
+        frappe.throw("The private setup draft is invalid or too large")
+    doc = _setup_doc()
+    if doc.status != "Complete":
+        doc.status = "In Progress"
+    doc.wizard_version = SETUP_WIZARD_VERSION
+    doc.current_step = current_step
+    doc.payload = pack({"_active_wizard": True, "draft": payload})
+    doc.save(ignore_permissions=True)
+    return setup_state()
+
+
+@frappe.whitelist(methods=["POST"])
+def complete_setup(values):
+    values = frappe.parse_json(values) if isinstance(values, str) else values
+    if not isinstance(values, dict):
+        frappe.throw("Complete the setup details")
+    intake = values.get("founder_intake")
+    options = values.get("plan") or {}
+    if not isinstance(intake, dict) or not isinstance(options, dict):
+        frappe.throw("Complete the business and founder sections")
+    selected = values.get("existing_business")
+    if selected:
+        b = access(str(selected), ["Owner", "Planner"], lock=True)
+        if not b.active_revision:
+            initialize(b, wizard(options))
+        profile = json.loads(b.profile or "{}")
+        profile.update(
+            setup_region=options.get("region", ""),
+            setup_municipality=options.get("municipality", ""),
+            currency=current(b)["model"].get("currency", "CAD"),
+        )
+        b.profile = pack(profile)
+        b.save(ignore_permissions=True)
+    else:
+        if not options.get("name"):
+            frappe.throw("Enter a business name")
+        business_id = create(pack(options), preview=0)
+        b = access(business_id, ["Owner"], lock=True)
+        profile = json.loads(b.profile or "{}")
+        profile.update(setup_region=options.get("region", ""), setup_municipality=options.get("municipality", ""))
+        b.profile = pack(profile)
+        b.save(ignore_permissions=True)
+    if b.active_revision and isinstance(intake.get("answers"), dict):
+        money = intake["answers"].get("money")
+        if isinstance(money, dict):
+            money["currency"] = current(b)["model"].get("currency", "CAD")
+    from . import founder_context
+    founder_context.save_intake(b.name, pack(intake))
+    doc = _setup_doc()
+    doc.status = "Complete"
+    doc.wizard_version = SETUP_WIZARD_VERSION
+    doc.current_step = 3
+    doc.selected_business = b.name
+    doc.payload = pack({"completed_by_setup_wizard": True})
+    doc.completed_at = frappe.utils.now_datetime()
+    doc.save(ignore_permissions=True)
+    return {"business_id": b.name, "plan_id": b.plan_id, "complete": True}
+
+
+@frappe.whitelist()
+def home():
+    """Founder landing data, with progress and capacity shown per business."""
+    result = catalog()
+    cards = []
+    for item in result["businesses"]:
+        b = access(item["id"])
+        plan = frappe.db.get_value("Business Plan", b.plan_id, ["plan_title", "business_name", "status"], as_dict=True) or {}
+        from . import founder_context
+        context = founder_context.get_context(b.name)
+        opportunities = frappe.get_all(
+            "Product Validation",
+            filters={"business_id": b.name, "opportunity_state": ["!=", "Shelved"]},
+            fields=["name", "title", "lifecycle_stage", "opportunity_state", "status_title", "next_action", "operational_blockers"],
+            order_by="modified desc",
+            limit=20,
+        )
+        blockers = []
+        next_steps = []
+        if not context.get("complete"):
+            next_steps.append({"text": "Finish the private founder setup", "kind": "Founder setup"})
+            blockers.append("Founder capacity and personal boundaries have not been recorded yet.")
+        else:
+            answers = context.get("answers", {})
+            open_tasks = [
+                task for requirement in context.get("requirements", [])
+                for task in requirement.get("tasks", [])
+                if task.get("active", True) and task.get("status") != "Met"
+            ]
+            if open_tasks:
+                next_steps.append({"text": open_tasks[0].get("title") or "Review the next founder requirement", "kind": "Founder flow"})
+        for opportunity in opportunities:
+            if opportunity.next_action:
+                next_steps.append({"text": opportunity.next_action, "kind": opportunity.title or "Opportunity"})
+            if opportunity.operational_blockers:
+                blockers.append({"text": opportunity.operational_blockers, "kind": opportunity.title or "Opportunity"})
+        actions = find("Planning Action", b)
+        for action in actions:
+            if action.stage in ("Open", "In Progress", "Ready"):
+                detail = data(action)
+                next_steps.append({"text": detail.get("title") or action.record_key, "kind": "Planning action"})
+        forecast_stage = frappe.db.get_value(REV, b.active_revision, "stage") if b.active_revision else None
+        if not b.active_revision:
+            blockers.append("There is no working forecast for this plan yet.")
+        if not next_steps:
+            if opportunities:
+                next_steps.append({"text": opportunities[0].status_title or "Choose a practical next step for this opportunity", "kind": opportunities[0].title})
+            else:
+                next_steps.append({"text": "Describe the opportunity you want to explore", "kind": "EverDeed Validation"})
+        capacity = None
+        if context.get("complete"):
+            try:
+                from . import coordination
+                capacity = coordination.board(b.name)["indicators"]
+            except (frappe.PermissionError, frappe.ValidationError):
+                capacity = None
+        cards.append({
+            "id": b.name,
+            "plan_id": b.plan_id,
+            "name": item.get("name") or plan.get("business_name") or b.name,
+            "plan_title": plan.get("plan_title") or plan.get("business_name") or "Business plan",
+            "plan_status": plan.get("status") or "Draft",
+            "role": role(b),
+            "currency": json.loads(b.profile or "{}").get("currency", "CAD"),
+            "forecast_stage": forecast_stage,
+            "opportunities": [{"name": row.name, "title": row.title or "Opportunity", "stage": row.lifecycle_stage or "Conceptualize", "status": row.status_title or "No status update recorded"} for row in opportunities],
+            "next_steps": next_steps[:3],
+            "blockers": blockers[:4],
+            "capacity": capacity,
+        })
+    return {"catalog": result, "businesses": cards, "setup": result["setup"], "can_create": result["can_create"]}
 
 
 @frappe.whitelist()

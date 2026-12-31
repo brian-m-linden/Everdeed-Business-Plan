@@ -36,7 +36,9 @@
       let businesses=[];
       try { businesses=await api("businesses"); } catch(e) { root.html(css+`<div class="fd-empty">${esc(e.message||"Funding Desk is unavailable.")}</div>`);return; }
       if(!businesses.length){root.html(css+`<div class="fd-empty"><h3>Your funding workspace starts with a business plan</h3><p>Create or join a Planning Business, then return here to track a funding application.</p><button class="btn btn-primary" data-fd="planning">Open Planning Desk</button></div>`);root.find('[data-fd="planning"]').on("click",()=>frappe.set_route("Form","Planning Desk","Planning Desk"));return;}
-      let businessId=frm.fd_business||businesses[0].id, selected=null, state=null, timeline=[];
+      const routeBusiness=frappe.route_options?.business_id;
+      if (frappe.route_options) delete frappe.route_options.business_id;
+      let businessId=frm.fd_business||routeBusiness||businesses[0].id, selected=null, state=null, timeline=[];
       const load=async()=>{state=await api("board",{business_id:businessId});draw();};
       const action=(name,label,fn,primary=false)=>`<button type="button" class="btn ${primary?"btn-primary":"btn-default"}" data-fd="${esc(name)}">${esc(label)}</button>`;
       const draw=()=>{

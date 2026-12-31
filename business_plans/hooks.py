@@ -53,6 +53,7 @@ doctype_js["Validation Desk"] = "public/js/validation_desk.js"
 doctype_js["Business Development Desk"] = "public/js/development.js"
 
 has_permission["Business Development Record"] = "business_plans.development.has_permission"
+has_permission["Business Plans Setup"] = "business_plans.planning.setup_has_permission"
 
 has_permission.update(
     {
@@ -127,3 +128,4 @@ permission_query_conditions = {
     "Founder Coordination Summary": "business_plans.coordination.permission_query",
 }
 permission_query_conditions["Business Development Record"] = "business_plans.development.permission_query"
+permission_query_conditions["Business Plans Setup"] = "business_plans.planning.setup_permission_query"
