@@ -270,6 +270,21 @@
 .bp .bp-setup-review strong { color: #2b5145; font-size: 14px; }
 .bp .bp-setup-review span { color: #74837b; font-size: 11px; line-height: 1.4; }
 .bp .bp-setup-body > .bp-setup-copy { margin-top: 14px; }
+.bp .bp-setup-welcome { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 15px; align-items: start; max-width: 760px; margin: 8px auto; }
+.bp .bp-setup-welcome .bp-home-empty-mark { margin: 0; }
+.bp .bp-setup-welcome h3, .bp .bp-setup-ai-choice h3 { margin: 0 0 9px; color: var(--everdeed-ink); font-size: 23px; letter-spacing: -.025em; }
+.bp .bp-setup-welcome p, .bp .bp-setup-ai-choice p, .bp .bp-setup-ai-note p, .bp .bp-setup-ai-ready p { max-width: 680px; color: #65786f; font-size: 13px; line-height: 1.6; }
+.bp .bp-setup-ai-choice { max-width: 750px; margin: 6px auto; }
+.bp .bp-setup-ai-choice > small { display: block; margin-top: 13px; color: #77877f; line-height: 1.5; }
+.bp .bp-setup-ai-note, .bp .bp-setup-ai-ready { max-width: 750px; margin: 5px auto; padding: 17px; border: 1px solid #dce9df; border-radius: 11px; color: #31584b; background: #f4f8f4; }
+.bp .bp-setup-ai-note p, .bp .bp-setup-ai-ready p { margin: 7px 0 0; }
+.bp .bp-setup-ai-note ul { margin: 12px 0 0; padding-left: 20px; color: #60746b; font-size: 12px; line-height: 1.6; }
+.bp .bp-setup-ai-ready span { display: block; margin-top: 5px; color: #3e7968; font-size: 12px; font-weight: 650; }
+.bp .bp-setup-ai-ready + .bp-setup-copy { margin-top: 14px; }
+.bp .bp-setup-ai-note + .btn, .bp .bp-setup-grid + .bp-setup-copy + .btn { margin-top: 14px; }
+.bp .bp-setup-steps > div.skipped { color: #9aa49e; background: #fafbfa; }
+.bp .bp-setup-steps > div.skipped span { color: #8d9992; border-style: dashed; background: transparent; }
+.bp .bp-setup-check { min-height: 30px; align-items: center; padding: 8px 10px; border: 1px solid #d9e3dc; border-radius: 8px; color: #4e685d; background: white; }
 
 @media (max-width: 760px) {
   .everdeed-planning-desk .layout-main-section { padding: 14px 12px 28px; }
@@ -293,4 +308,5 @@
   .bp .bp-setup-head { flex-direction: column; }
   .bp .bp-setup-nav { align-items: stretch; flex-direction: column; }
   .bp .bp-setup-nav > div { justify-content: flex-end; }
+  .bp .bp-setup-welcome { grid-template-columns: 1fr; }
 }

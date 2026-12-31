@@ -17,7 +17,7 @@ PER = "Planning Period"
 SCEN = "Forecast Scenario"
 ROLES = ["Owner", "Planner", "Approver", "Reviewer", "Reader"]
 SETUP_DOCTYPE = "Business Plans Setup"
-SETUP_WIZARD_VERSION = 1
+SETUP_WIZARD_VERSION = 2
 
 
 def pack(data):
@@ -406,6 +406,7 @@ def setup_state():
         as_dict=True,
     )
     complete = bool(row and row.status == "Complete" and int(row.wizard_version or 0) >= SETUP_WIZARD_VERSION)
+    outdated = bool(row and int(row.wizard_version or 0) < SETUP_WIZARD_VERSION)
     payload = {}
     if row and row.payload:
         try:
@@ -415,12 +416,14 @@ def setup_state():
     return {
         "required": not complete,
         "complete": complete,
+        "outdated": outdated,
         "version": SETUP_WIZARD_VERSION,
         "saved_version": int(row.wizard_version or 0) if row else 0,
         "status": row.status if row else "Not started",
         "current_step": (
             int(row.current_step or 1)
-            if row and (row.status != "Complete" or payload.get("_active_wizard"))
+            if row and int(row.wizard_version or 0) >= SETUP_WIZARD_VERSION
+            and (row.status != "Complete" or payload.get("_active_wizard"))
             else 1
         ),
         "selected_business": row.selected_business if row else None,
@@ -456,7 +459,7 @@ def save_setup_progress(current_step, payload):
         current_step = int(current_step)
     except (TypeError, ValueError):
         frappe.throw("Choose a setup step")
-    if current_step not in (1, 2, 3):
+    if current_step not in range(1, 7):
         frappe.throw("Choose a valid setup step")
     payload = frappe.parse_json(payload) if isinstance(payload, str) else payload
     if not isinstance(payload, dict) or len(pack(payload)) > 50000:
@@ -484,11 +487,20 @@ def complete_setup(values):
     if selected:
         b = access(str(selected), ["Owner", "Planner"], lock=True)
         if not b.active_revision:
+            profile = json.loads(b.profile or "{}")
+            framework = profile.get("framework") or options.get("framework") or "Lean"
+            options = {
+                **options,
+                "name": profile.get("name") or options.get("name") or b.name,
+                "stage": profile.get("stage") or options.get("stage") or "Startup",
+                "framework": framework,
+                "industry": profile.get("industries") or profile.get("industry") or options.get("industry") or "",
+                "option": "Blank " + framework,
+                "currency": profile.get("currency") or options.get("currency") or "CAD",
+            }
             initialize(b, wizard(options))
         profile = json.loads(b.profile or "{}")
         profile.update(
-            setup_region=options.get("region", ""),
-            setup_municipality=options.get("municipality", ""),
             currency=current(b)["model"].get("currency", "CAD"),
         )
         b.profile = pack(profile)

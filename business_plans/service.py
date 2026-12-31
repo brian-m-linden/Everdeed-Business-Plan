@@ -376,6 +376,107 @@ def configuration():
     return info
 
 
+@frappe.whitelist()
+def onboarding_ai_status():
+    """Expose only safe AI setup metadata to the guided onboarding flow."""
+    try:
+        current_mode = config.mode()
+    except Exception:
+        current_mode = "invalid"
+    can_configure = bool(frappe.has_role("System Manager")) and current_mode != "managed"
+    result = {"mode": current_mode, "can_configure": can_configure}
+    if not frappe.has_role("System Manager"):
+        result["needs_administrator"] = True
+        return result
+    if current_mode == "managed":
+        try:
+            deployment = config.deployment()
+            managed = config.managed(deployment)
+            result.update(
+                enabled=bool(deployment.get("enabled")),
+                default_provider=deployment.get("default_provider") or "",
+                providers=[
+                    {
+                        "id": name,
+                        "type": connection["type"],
+                        "model": connection.get("model") or "",
+                        "data_residency": connection.get("data_residency") or "Not confirmed",
+                        "retention_notice": connection.get("retention_notice") or "Not confirmed",
+                    }
+                    for name, connection in managed.items()
+                ],
+            )
+        except (KeyError, ValueError, TypeError, AttributeError):
+            result.update(enabled=False, error="Deployment-managed AI configuration needs administrator attention.")
+        return result
+    settings = frappe.get_single(config.SETTINGS)
+    result.update(enabled=bool(settings.enabled), default_provider=settings.default_provider or "")
+    result["providers"] = [
+        {"id": row.name, "type": row.provider_type, "model": row.model or ""}
+        for row in frappe.get_all(config.CONNECTION, fields=["name", "provider_type", "model"], order_by="modified desc", limit=30)
+    ]
+    return result
+
+
+@frappe.whitelist(methods=["POST"])
+def save_onboarding_ai(values):
+    """Save an onboarding-selected AI connection using the existing admin controls."""
+    frappe.only_for("System Manager")
+    config.editable()
+    values = frappe.parse_json(values) if isinstance(values, str) else values
+    if not isinstance(values, dict):
+        frappe.throw("Complete the AI connection details")
+    connection_id = str(values.get("connection_id") or "").strip()
+    provider_type = str(values.get("provider_type") or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", connection_id):
+        frappe.throw("Use a short connection name with letters, numbers, hyphens or underscores")
+    if provider_type not in providers.PROVIDERS:
+        frappe.throw("Choose a supported AI provider")
+    key = values.get("api_key") or ""
+    if not isinstance(key, str) or len(key) > 4096:
+        frappe.throw("Check the provider credential")
+    fields = {
+        "connection_id": connection_id,
+        "provider_type": provider_type,
+        "model": str(values.get("model") or "").strip(),
+        "endpoint": str(values.get("endpoint") or "").strip(),
+        "deployment": str(values.get("deployment") or "").strip(),
+        "api_version": str(values.get("api_version") or "").strip(),
+        "workspace_slug": str(values.get("workspace_slug") or "").strip(),
+        "data_residency": str(values.get("data_residency") or "Not confirmed"),
+        "retention_notice": str(values.get("retention_notice") or "Not confirmed").strip(),
+        "operator_managed": int(bool(values.get("operator_managed"))),
+        "provider_terms_url": str(values.get("provider_terms_url") or "").strip(),
+        "api_key": key,
+    }
+    existing = frappe.db.exists(config.CONNECTION, connection_id)
+    existing_doc = frappe.get_doc(config.CONNECTION, connection_id) if existing else None
+    if existing_doc and not key:
+        key = existing_doc.get_password("api_key", raise_exception=False) or ""
+        fields["api_key"] = key
+    candidate = dict(fields, id=connection_id, type=provider_type, key=key)
+    try:
+        providers.validate(
+            candidate,
+            allowed_endpoint_origins=config.endpoint_origins(),
+        )
+    except ValueError as exc:
+        frappe.throw(str(exc))
+    if existing:
+        doc = existing_doc
+        if (doc.provider_type, doc.endpoint) != (provider_type, fields["endpoint"]):
+            frappe.throw("That connection name already belongs to another provider or endpoint; choose another name")
+        doc.update(fields)
+        doc.save()
+    else:
+        doc = frappe.get_doc({"doctype": config.CONNECTION, **fields}).insert()
+    settings = frappe.get_single(config.SETTINGS)
+    settings.enabled = 1
+    settings.default_provider = doc.name
+    settings.save()
+    return {"connection": doc.name, "provider_type": doc.provider_type, "model": doc.model or "", "enabled": True}
+
+
 @frappe.whitelist(methods=["POST"])
 def probe(connection, discover=0):
     frappe.only_for("System Manager")

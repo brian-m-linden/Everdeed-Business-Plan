@@ -160,6 +160,9 @@
     if (frm.dashboard?.wrapper) frm.dashboard.wrapper.hide();
     const emptySetupDraft = () => ({
       mode: "new", name: "", stage: "Startup", option: "Blank Lean", framework: "Lean",
+      ai_choice: "No", ai_configured: false, ai_connection_id: "everdeed-primary", ai_provider_type: "openai",
+      ai_model: "", ai_endpoint: "", ai_deployment: "", ai_api_version: "", ai_workspace_slug: "",
+      ai_data_residency: "Not confirmed", ai_retention_notice: "Not confirmed", ai_provider_terms_url: "", ai_operator_managed: false,
       industry: "", jurisdiction: "Canada", region: "Nova Scotia", municipality: "",
       currency: "CAD", start: frappe.datetime.get_today().slice(0, 7), fiscal: "1", illustrative: false,
       time_certainty: "Unknown", time_hours: "", time_constraints: "", time_next_step: "",
@@ -190,8 +193,14 @@
       homeData = await api("home");
       cat = homeData.catalog;
       if (homeData.setup?.required) {
-        setupDraft = {...emptySetupDraft(), ...(homeData.setup.draft || setupDraft)};
+        const savedDraft = homeData.setup.draft || setupDraft;
+        setupDraft = {...emptySetupDraft(), ...savedDraft};
+        if (homeData.setup.outdated && !Object.keys(homeData.setup.draft || {}).length && homeData.setup.selected_business) {
+          setupDraft.mode = "existing";
+          setupDraft.existing_business = homeData.setup.selected_business;
+        }
         setupStep = homeData.setup.current_step || setupStep;
+        if (setupStep === 3) await loadAiSetup();
         tab = "Setup";
       } else if (tab === "Setup") {
         tab = "Home";
@@ -224,9 +233,14 @@
       if (refresh) await reload();
       return result;
     };
-    const beginSetup = () => {
+    const beginSetup = async () => {
       setupStep = (homeData?.setup?.required || Object.keys(homeData?.setup?.draft || {}).length) ? homeData.setup.current_step || 1 : 1;
       setupDraft = {...emptySetupDraft(), ...(homeData?.setup?.draft || {})};
+      if (homeData?.setup?.outdated && !Object.keys(homeData.setup.draft || {}).length && homeData.setup.selected_business) {
+        setupDraft.mode = "existing";
+        setupDraft.existing_business = homeData.setup.selected_business;
+      }
+      if (setupStep === 3) await loadAiSetup();
       tab = "Setup";
       draw();
     };
@@ -236,6 +250,8 @@
       tab = "Setup";
       draw();
     };
+    let aiSecret = "";
+    let aiSetupInfo = null;
     const setupField = (name, label, type = "text", choices = [], hint = "") => {
       const value = setupDraft[name] ?? "";
       const help = hint ? `<small>${e(hint)}</small>` : "";
@@ -244,51 +260,130 @@
         : type === "textarea"
           ? `<textarea data-setup-field="${e(name)}" rows="3">${e(value)}</textarea>`
           : type === "checkbox"
-            ? `<label class="bp-setup-check"><input type="checkbox" data-setup-field="${e(name)}" ${value ? "checked" : ""}><span>Keep the template’s illustrative assumptions as a starting point</span></label>`
-            : `<input type="${e(type)}" data-setup-field="${e(name)}" value="${e(value)}">`;
+            ? `<span class="bp-setup-check"><input type="checkbox" data-setup-field="${e(name)}" ${value ? "checked" : ""}><span>${name === "illustrative" ? "Keep the template’s illustrative assumptions as a starting point" : "Confirm this setting"}</span></span>`
+            : type === "password"
+              ? `<input type="password" data-setup-secret="${e(name)}" autocomplete="new-password" value="${e(aiSecret)}">`
+              : `<input type="${e(type)}" data-setup-field="${e(name)}" value="${e(value)}">`;
       return `<label class="${type === "checkbox" ? "bp-setup-field bp-setup-field-check" : "bp-setup-field"}"><span>${e(label)}</span>${control}${help}</label>`;
     };
     const setupCapture = () => {
+      const secret = root.find("[data-setup-secret]");
+      if (secret.length) aiSecret = secret.val() || "";
       root.find("[data-setup-field]").each(function () {
         const key = this.dataset.setupField;
         setupDraft[key] = this.type === "checkbox" ? this.checked : this.value;
       });
     };
     const setupOptions = (list) => list.map((item) => [item, item]);
+    const loadAiSetup = async () => {
+      try {
+        aiSetupInfo = await frappe.call({method: "business_plans.service.onboarding_ai_status"}).then((r) => r.message);
+        setupDraft.ai_setup_mode = aiSetupInfo?.mode || "unknown";
+        setupDraft.ai_admin_required = !!aiSetupInfo?.needs_administrator;
+        if ((aiSetupInfo?.can_configure || (aiSetupInfo?.mode === "managed" && typeof aiSetupInfo.enabled === "boolean")) && aiSetupInfo?.enabled) {
+          setupDraft.ai_configured = true;
+          setupDraft.ai_connection_id = aiSetupInfo.default_provider || setupDraft.ai_connection_id;
+        } else if (aiSetupInfo?.can_configure) {
+          setupDraft.ai_configured = false;
+        }
+      } catch (_) {
+        aiSetupInfo = {mode: "unavailable", can_configure: false, needs_administrator: true};
+      }
+    };
+    const saveAndTestAi = async () => {
+      setupCapture();
+      const values = {
+        connection_id: setupDraft.ai_connection_id,
+        provider_type: setupDraft.ai_provider_type,
+        model: setupDraft.ai_model,
+        endpoint: setupDraft.ai_endpoint,
+        deployment: setupDraft.ai_deployment,
+        api_version: setupDraft.ai_api_version,
+        workspace_slug: setupDraft.ai_workspace_slug,
+        data_residency: setupDraft.ai_data_residency,
+        retention_notice: setupDraft.ai_retention_notice,
+        provider_terms_url: setupDraft.ai_provider_terms_url,
+        operator_managed: setupDraft.ai_operator_managed,
+        api_key: aiSecret,
+      };
+      let saved;
+      try {
+        saved = await frappe.call({method: "business_plans.service.save_onboarding_ai", args: {values: JSON.stringify(values)}, freeze: true}).then((r) => r.message);
+      } catch (error) {
+        frappe.msgprint({title: "AI connection not saved", message: e(error.message || "Check the provider settings and try again."), indicator: "orange"});
+        return;
+      }
+      setupDraft.ai_configured = true;
+      setupDraft.ai_connection_id = saved.connection;
+      aiSecret = "";
+      await loadAiSetup();
+      try {
+        const tested = await frappe.call({method: "business_plans.service.probe", args: {connection: saved.connection}, freeze: true}).then((r) => r.message);
+        if (tested?.error) frappe.msgprint({title: "Connection saved; test needs attention", message: e(tested.error), indicator: "orange"});
+        else frappe.msgprint({title: "AI connection ready", message: "The provider connection was saved and its generic connection test succeeded. Business information has not been sent.", indicator: "green"});
+      } catch (error) {
+        frappe.msgprint({title: "Connection saved; test did not finish", message: e(error.message || "The provider connection is saved. You can test it from AI Configuration."), indicator: "orange"});
+      }
+      draw();
+    };
+    const aiProviderSetup = () => {
+      if (!aiSetupInfo) return `<p class="bp-setup-copy">Checking the site’s AI configuration…</p>`;
+      if (aiSetupInfo.mode === "managed") {
+        const managed = (aiSetupInfo.providers || []).map((item) => `<li>${e(item.id)} · ${e(item.type)} · ${e(item.model || "configured model")} · ${e(item.data_residency || "Location not confirmed")}</li>`).join("");
+        return `<div class="bp-setup-ai-note"><strong>AI is managed by your site operator.</strong><p>${aiSetupInfo.enabled ? "The site reports that AI is enabled." : "AI is not currently enabled for this site."} You can continue setup; an administrator controls provider choice and credentials.</p>${managed ? `<ul>${managed}</ul>` : ""}${aiSetupInfo.error ? `<p>${e(aiSetupInfo.error)}</p>` : ""}</div>`;
+      }
+      if (!aiSetupInfo.can_configure) {
+        return `<div class="bp-setup-ai-note"><strong>A site administrator needs to configure the provider.</strong><p>You can continue planning manually while they set up AI in Business Plans → Settings → AI Configuration. Your answer and setup progress are saved; no provider credentials are collected here.</p></div>`;
+      }
+      if (setupDraft.ai_configured) {
+        return `<div class="bp-setup-ai-ready"><strong>AI connection is configured</strong><span>${e(setupDraft.ai_connection_id || aiSetupInfo.default_provider || "Configured connection")}</span><p>Connection details and credentials stay in the site’s protected AI settings. You can finish setup now or add another provider from AI Configuration later.</p></div>`;
+      }
+      const provider = setupDraft.ai_provider_type || "openai";
+      const endpoint = ["azure", "anythingllm", "compatible", "ollama"].includes(provider);
+      const model = !["azure", "anythingllm"].includes(provider);
+      const credentialsOptional = ["compatible", "ollama"].includes(provider);
+      const providerLabels = [["openai", "OpenAI"], ["anthropic", "Anthropic"], ["gemini", "Google Gemini"], ["azure", "Microsoft Azure OpenAI"], ["mistral", "Mistral AI"], ["openrouter", "OpenRouter"], ["anythingllm", "AnythingLLM"], ["compatible", "Self-hosted OpenAI-compatible"], ["ollama", "Ollama"]];
+      return `<p class="bp-setup-copy">Choose where AI requests should go. The provider is not used until you save and test this connection. Business information is only sent later when a feature shows you what it will share and you confirm.</p><div class="bp-setup-grid">${setupField("ai_connection_id", "Connection name", "text", [], "A short label, for example everdeed-primary.")}${setupField("ai_provider_type", "Provider", "select", providerLabels)}${model ? setupField("ai_model", "Model", "text", [], "Model names stay configurable; use the identifier from your provider.") : ""}${provider === "azure" ? `${setupField("ai_endpoint", "Azure endpoint", "url")}${setupField("ai_deployment", "Deployment name")}${setupField("ai_api_version", "API version")}` : endpoint ? setupField("ai_endpoint", "Server URL", "url", [], "Custom and self-hosted endpoint origins must be approved by the site operator.") : ""}${provider === "anythingllm" ? setupField("ai_workspace_slug", "Workspace slug") : ""}${setupField("ai_api_key", credentialsOptional ? "API key (optional for this provider)" : "API key", "password", [], "The key is encrypted in Frappe’s Password field and never stored in the setup draft.")}${setupField("ai_data_residency", "Reported processing location", "select", setupOptions(["Not confirmed", "On-site / self-hosted", "Canada (provider-operated)", "Outside Canada", "Multiple / varies"]))}${setupField("ai_retention_notice", "Provider retention and training notice", "textarea", [], "Enter what you have confirmed, or leave Not confirmed.")}${setupField("ai_provider_terms_url", "Provider privacy or retention terms URL", "url")}${setupField("ai_operator_managed", "This destination is operated by our deployment team", "checkbox")}</div><p class="bp-setup-copy">Custom and internal endpoints are accepted only when their exact origin is approved in site configuration. The connection test sends a generic test message, not your business information.</p>${bind("setup_ai_save", "Save and test connection", saveAndTestAi, true)}`;
+    };
     const setupPage = () => {
-      const saved = homeData?.setup?.status === "In Progress";
+      const saved = homeData?.setup?.status === "In Progress" || homeData?.setup?.outdated || Object.keys(homeData?.setup?.draft || {}).length > 0;
       const existing = (cat.businesses || []).filter((x) => ["Owner", "Planner"].includes(x.role));
       const copyable = existing.filter((x) => x.role === "Owner");
       let body = "";
       if (setupStep === 1) {
-        body = `<div class="bp-setup-grid">${setupField("mode", "How would you like to begin?", "select", [
-          ["new", "Create a new plan"],
-          ...(existing.length ? [["existing", "Continue with an existing plan"]] : []),
-          ...(copyable.length ? [["copy", "Create a new plan from an existing one"]] : []),
-        ])}${setupDraft.mode === "existing" ? setupField("existing_business", "Choose your existing plan", "select", existing.map((x) => [x.id, x.name])) : ""}${setupDraft.mode === "copy" ? setupField("copy_from", "Start from this plan", "select", copyable.map((x) => [x.id, x.name])) : ""}${setupDraft.mode !== "existing" ? `${setupField("name", "What should we call this business?", "text", [], "You can change the name later.")}${setupField("stage", "Where is the business today?", "select", [["Startup", "Starting or pre-revenue"], ["Established", "Already operating"]])}${setupField("option", "Starting framework", "select", setupOptions(cat.options || []))}${setupField("framework", "Plan structure", "select", [["Traditional", "Traditional"], ["Lean", "Lean"]])}${setupField("industry", "Industry models", "text", [], "Optional. Combine models with commas; all assumptions remain editable.")}${setupField("jurisdiction", "Primary jurisdiction", "select", [["Canada", "Canada"], ["United States", "United States"], ["Neutral", "Jurisdiction-neutral / other"]])}${setupDraft.jurisdiction === "Canada" ? setupField("region", "Province or territory", "select", setupOptions(["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories", "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"])) : setupField("region", "State, province or region")}${setupField("municipality", "Municipality or community")}${setupField("currency", "Planning currency", "select", setupOptions(["CAD", "USD", "GBP", "EUR", "JPY", "AUD", "NZD"]))}${setupField("start", "First forecast month", "month")}${setupField("fiscal", "Fiscal year starts in", "select", Array.from({length: 12}, (_, i) => [String(i + 1), new Date(2000, i, 1).toLocaleString(undefined, {month: "long"})]))}${setupField("illustrative", "Illustrative financial assumptions", "checkbox")}` : ""}</div>`;
+        body = `<div class="bp-setup-welcome"><span class="bp-home-empty-mark" aria-hidden="true">e</span><div><div class="bp-kicker">A WORKSPACE BUILT AROUND REAL LIFE</div><h3>Welcome to EverDeed Business Plans.</h3><p>We help you make the next win more attainable. Start with the business you want to build, the resources you can safely commit, and the parts of life this work must respect.</p><p>This brief setup is required because a plan that ignores your time, available capital, funding timing and protected priorities can create pressure instead of helping you move forward. Your answers stay private by default and can be revised as circumstances change.</p></div></div>`;
       } else if (setupStep === 2) {
-        body = `<p class="bp-setup-copy">These are planning inputs, not a test of commitment. Estimates are welcome. If you do not know an answer, choose Unknown and add a practical way to learn it.</p><div class="bp-setup-grid">${setupField("time_certainty", "How certain are your available hours?", "select", setupOptions(["Known", "Estimate", "Unknown"]))}${setupDraft.time_certainty !== "Unknown" ? setupField("time_hours", "Hours available each week", "number") : setupField("time_next_step", "How will you find out?", "textarea")}${setupField("time_constraints", "What must this work fit around?", "textarea", [], "Include employment, care, health, family and other protected commitments.")}${setupField("money_certainty", "How certain are your available business funds?", "select", setupOptions(["Known", "Estimate", "Unknown"]))}${setupDraft.money_certainty !== "Unknown" ? `${setupField("capital_available", "Capital available to the business", "number")}${setupField("capital_protected", "Capital that must stay protected", "number")}` : setupField("money_next_step", "How will you find out?", "textarea")}${setupField("capital_notes", "What do those amounts include or exclude?", "textarea")}</div>`;
+        body = `<div class="bp-setup-ai-choice"><div class="bp-kicker">OPTIONAL ASSISTANCE</div><h3>Are you using AI?</h3><p>AI can help draft and review planning material. You remain in control, and each feature explains what information it will share before it sends a request.</p><div class="bp-setup-grid">${setupField("ai_choice", "Would you like to set up AI now?", "select", [["No", "No, continue without setting up AI"], ["Yes", "Yes, set up an AI provider"]])}</div><small>You can enable or change AI providers later in Business Plans → Settings → AI Configuration. Manual planning always remains available.</small></div>`;
       } else if (setupStep === 3) {
+        body = aiProviderSetup();
+      } else if (setupStep === 4) {
+        body = `<div class="bp-setup-grid">${setupField("mode", "How would you like to begin?", "select", [["new", "Create a new plan"], ...(existing.length ? [["existing", "Continue with an existing plan"]] : []), ...(copyable.length ? [["copy", "Create a new plan from an existing one"]] : [])])}${setupDraft.mode === "existing" ? setupField("existing_business", "Choose your existing plan", "select", existing.map((x) => [x.id, x.name])) : ""}${setupDraft.mode === "copy" ? setupField("copy_from", "Start from this plan", "select", copyable.map((x) => [x.id, x.name])) : ""}${setupDraft.mode !== "existing" ? `${setupField("name", "What should we call this business?", "text", [], "You can change the name later.")}${setupField("stage", "Where is the business today?", "select", [["Startup", "Starting or pre-revenue"], ["Established", "Already operating"]])}${setupField("option", "Starting framework", "select", setupOptions(cat.options || []))}${setupField("framework", "Plan structure", "select", [["Traditional", "Traditional"], ["Lean", "Lean"]])}${setupField("industry", "Industry models", "text", [], "Optional. Combine models with commas; all assumptions remain editable.")}${setupField("jurisdiction", "Primary jurisdiction", "select", [["Canada", "Canada"], ["United States", "United States"], ["Neutral", "Jurisdiction-neutral / other"]])}${setupDraft.jurisdiction === "Canada" ? setupField("region", "Province or territory", "select", setupOptions(["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories", "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"])) : setupField("region", "State, province or region")}${setupField("municipality", "Municipality or community")}${setupField("currency", "Planning currency", "select", setupOptions(["CAD", "USD", "GBP", "EUR", "JPY", "AUD", "NZD"]))}${setupField("start", "First forecast month", "month")}${setupField("fiscal", "Fiscal year starts in", "select", Array.from({length: 12}, (_, i) => [String(i + 1), new Date(2000, i, 1).toLocaleString(undefined, {month: "long"})]))}${setupField("illustrative", "Illustrative financial assumptions", "checkbox")}` : ""}</div>`;
+      } else if (setupStep === 5) {
+        body = `<p class="bp-setup-copy">These are planning inputs, not a test of commitment. Estimates are welcome. If you do not know an answer, choose Unknown and add a practical way to learn it.</p><div class="bp-setup-grid">${setupField("time_certainty", "How certain are your available hours?", "select", setupOptions(["Known", "Estimate", "Unknown"]))}${setupDraft.time_certainty !== "Unknown" ? setupField("time_hours", "Hours available each week", "number") : setupField("time_next_step", "How will you find out?", "textarea")}${setupField("time_constraints", "What must this work fit around?", "textarea", [], "Include employment, care, health, family and other protected commitments.")}${setupField("money_certainty", "How certain are your available business funds?", "select", setupOptions(["Known", "Estimate", "Unknown"]))}${setupDraft.money_certainty !== "Unknown" ? `${setupField("capital_available", "Capital available to the business", "number")}${setupField("capital_protected", "Capital that must stay protected", "number")}` : setupField("money_next_step", "How will you find out?", "textarea")}${setupField("capital_notes", "What do those amounts include or exclude?", "textarea")}</div>`;
+      } else if (setupStep === 6) {
         body = `<p class="bp-setup-copy">This is where the plan respects the person building it. Funding is a possibility until it is confirmed; personal priorities remain boundaries you control.</p><div class="bp-setup-grid">${setupField("funding_certainty", "How certain is your funding or income timing?", "select", setupOptions(["Known", "Estimate", "Unknown"]))}${setupDraft.funding_certainty !== "Unknown" ? `${setupField("funding_when", "When might funds or business income be needed?", "text")}${setupField("funding_amount", "Amount needed", "number")}${setupField("funding_purpose", "What would it support?", "textarea")}` : setupField("funding_next_step", "How will you research the timing and amount?", "textarea")}${setupField("priorities", "What parts of your life must this business always respect?", "textarea", [], "These boundaries are private by default and are not included in plans or reports.")}${setupField("priorities_next_step", "How would you like to revisit those boundaries?", "textarea")}${setupField("unknowns", "What is still unclear about this opportunity or your circumstances?", "textarea")}${setupField("unknowns_next_step", "One practical step to investigate the unknowns", "textarea")}</div>`;
       } else {
         const mode = setupDraft.mode || "new";
-        const chosen = (mode === "existing" ? existing.find((x) => x.id === setupDraft.existing_business) : mode === "copy" ? existing.find((x) => x.id === setupDraft.copy_from) : null);
+        const chosen = (mode === "existing" ? existing.find((x) => x.id === setupDraft.existing_business) : mode === "copy" ? copyable.find((x) => x.id === setupDraft.copy_from) : null);
         const name = mode === "existing" ? chosen?.name || "Existing plan" : setupDraft.name || "Your business";
-        body = `<div class="bp-setup-review"><div><small>BUSINESS</small><strong>${e(name)}</strong><span>${e(mode === "existing" ? "Continue with this plan" : mode === "copy" ? `Independent copy of ${chosen?.name || "an existing plan"}` : `${setupDraft.stage} · ${setupDraft.jurisdiction} · ${setupDraft.currency}`)}</span></div><div><small>PLAN</small><strong>${e(setupDraft.option || "Existing plan")}</strong><span>${e(setupDraft.framework || "Current framework")} · ${e(setupDraft.industry || "Industry model to be selected later")}</span></div><div><small>FOUNDER CAPACITY</small><strong>${e(setupDraft.time_certainty || "Unknown")} · ${e(setupDraft.money_certainty || "Unknown")}</strong><span>Available time, working capital and protected boundaries stay attached to this business privately.</span></div><div><small>FUNDING AND PRIORITIES</small><strong>${e(setupDraft.funding_certainty || "Unknown")}</strong><span>Timing, personal priorities and remaining unknowns will become reviewable win requirements.</span></div></div><p class="bp-setup-copy">Nothing is shared with a provider or support organization. Your plan and private founder context are saved to this site. You can revise the assumptions as circumstances change.</p>`;
+        body = `<div class="bp-setup-review"><div><small>BUSINESS</small><strong>${e(name)}</strong><span>${e(mode === "existing" ? "Continue with this plan" : mode === "copy" ? `Independent copy of ${chosen?.name || "an existing plan"}` : `${setupDraft.stage} · ${setupDraft.jurisdiction} · ${setupDraft.currency}`)}</span></div><div><small>AI</small><strong>${e(setupDraft.ai_choice === "Yes" ? ((aiSetupInfo?.mode || setupDraft.ai_setup_mode) === "managed" ? "Managed by site" : setupDraft.ai_configured ? "Configured" : setupDraft.ai_admin_required ? "Administrator setup needed" : "Selected · setup pending") : "No provider setup requested")}</strong><span>AI requests show provider and information disclosure for your review. Manual planning remains available.</span></div><div><small>PLAN</small><strong>${e(setupDraft.option || "Existing plan")}</strong><span>${e(setupDraft.framework || "Current framework")} · ${e(setupDraft.industry || "Industry model to be selected later")}</span></div><div><small>FOUNDER CAPACITY</small><strong>${e(setupDraft.time_certainty || "Unknown")} · ${e(setupDraft.money_certainty || "Unknown")}</strong><span>Available time, working capital and protected boundaries stay attached to this business privately.</span></div><div><small>FUNDING AND PRIORITIES</small><strong>${e(setupDraft.funding_certainty || "Unknown")}</strong><span>Timing, personal priorities and remaining unknowns will become reviewable win requirements.</span></div></div><p class="bp-setup-copy">Your plan and private founder context are saved to this site. They are not shared with a provider or support organization by completing setup.</p>`;
       }
-      const labels = ["Choose a starting point", "Time and capital", "Funding and life", "Review and begin"];
-      return `<section class="bp-setup"><div class="bp-setup-head"><div><div class="bp-kicker">${saved ? "PICK UP WHERE YOU LEFT OFF" : "A GOOD PLAN STARTS WITH REAL LIFE"}</div><h2>${setupStep === 4 ? "Ready to begin?" : labels[setupStep - 1]}</h2><p>${setupStep === 1 ? "Set up a new business plan or continue with one you already have." : setupStep === 2 ? "This helps keep your first steps inside your available time and safe capital." : setupStep === 3 ? "Make space for funding timing, personal priorities and what you still need to learn." : "Review the basics. The setup is editable, private and designed to change as you learn."}</p></div><span class="bp-setup-progress">STEP ${setupStep} OF 4</span></div><div class="bp-setup-steps">${labels.map((label, index) => `<div class="${index + 1 === setupStep ? "active" : index + 1 < setupStep ? "done" : ""}"><span>${String(index + 1).padStart(2, "0")}</span>${e(label)}</div>`).join("")}</div><div class="bp-setup-body">${body}</div><div class="bp-setup-nav">${setupStep > 1 ? bind("setup_back", "Back", () => advanceSetup(-1)) : `<span class="bp-setup-why">This setup is required because planning without your time, capital limits and protected priorities can create pressure that a plan should help you avoid.</span>`}<div>${setupStep < 4 ? bind("setup_next", "Continue", () => advanceSetup(1), true) : bind("setup_finish", "Create my plan", finishSetup, true)}</div></div></section>`;
+      const labels = ["Welcome", "AI choice", "AI setup", "Your business", "Time and capital", "Funding and life", "Review and begin"];
+      const description = ["Start with the person, the opportunity and the resources the work needs to fit around.", "AI is optional. Choose whether you want to configure a provider now.", "Connect a provider using the site’s protected AI configuration.", "Choose a starting plan and establish its basic planning context.", "Keep first steps inside your available time and safe capital.", "Make space for funding timing, protected priorities and open questions.", "Review the basics. They remain editable as you learn."][setupStep - 1];
+      return `<section class="bp-setup"><div class="bp-setup-head"><div><div class="bp-kicker">${saved ? "PICK UP WHERE YOU LEFT OFF" : "A GOOD PLAN STARTS WITH REAL LIFE"}</div><h2>${labels[setupStep - 1]}</h2><p>${description}</p></div><span class="bp-setup-progress">STEP ${setupStep} OF 7</span></div><div class="bp-setup-steps">${labels.map((label, index) => { const skipped = index === 2 && setupDraft.ai_choice !== "Yes"; return `<div class="${index + 1 === setupStep ? "active" : index + 1 < setupStep ? skipped ? "skipped" : "done" : ""}"><span>${String(index + 1).padStart(2, "0")}</span>${e(skipped ? "AI setup · skipped" : label)}</div>`; }).join("")}</div><div class="bp-setup-body">${body}</div><div class="bp-setup-nav">${setupStep > 1 ? bind("setup_back", "Back", () => advanceSetup(-1)) : `<span class="bp-setup-why">This setup is required because planning without your time, capital limits and protected priorities can create pressure that a plan should help you avoid.</span>`}<div>${setupStep < 7 ? bind("setup_next", "Continue", () => advanceSetup(1), true) : bind("setup_finish", "Create my plan", finishSetup, true)}</div></div></section>`;
     };
     const advanceSetup = async (direction) => {
       setupCapture();
       const mode = setupDraft.mode || "new";
-      if (direction > 0 && setupStep === 1) {
+      if (direction > 0 && setupStep === 2 && !["Yes", "No"].includes(setupDraft.ai_choice)) return frappe.msgprint("Choose whether you want to use AI.");
+      if (direction > 0 && setupStep === 3 && aiSetupInfo?.can_configure && !setupDraft.ai_configured) return frappe.msgprint("Save and test the AI provider connection, or choose No on the previous step to continue without AI.");
+      if (direction > 0 && setupStep === 4) {
         if (mode === "new" && !String(setupDraft.name || "").trim()) return frappe.msgprint("Add a business name to continue.");
         if (mode === "existing" && !setupDraft.existing_business) return frappe.msgprint("Choose the existing plan to continue.");
         if (mode === "copy" && !setupDraft.copy_from) return frappe.msgprint("Choose the plan to use as a starting point.");
         if (mode !== "existing" && !/^\d{4}-\d{2}$/.test(setupDraft.start || "")) return frappe.msgprint("Choose the first forecast month.");
       }
-      if (direction > 0 && setupStep === 2) {
+      if (direction > 0 && setupStep === 5) {
         if (!String(setupDraft.time_constraints || "").trim()) return frappe.msgprint("Record what your available time needs to fit around.");
         if (setupDraft.time_certainty === "Unknown" && !String(setupDraft.time_next_step || "").trim()) return frappe.msgprint("Add a next step for finding out your available time.");
         if (setupDraft.time_certainty !== "Unknown" && (setupDraft.time_hours === "" || setupDraft.time_hours == null)) return frappe.msgprint("Enter your available weekly hours, or choose Unknown.");
@@ -296,14 +391,17 @@
         if (setupDraft.money_certainty !== "Unknown" && (setupDraft.capital_available === "" || setupDraft.capital_available == null || setupDraft.capital_protected === "" || setupDraft.capital_protected == null)) return frappe.msgprint("Enter available and protected capital amounts, including zero where appropriate, or choose Unknown.");
         if (setupDraft.money_certainty !== "Unknown" && Number(setupDraft.capital_protected) > Number(setupDraft.capital_available)) return frappe.msgprint("Protected capital cannot exceed the amount recorded as available to the business.");
       }
-      if (direction > 0 && setupStep === 3) {
+      if (direction > 0 && setupStep === 6) {
         if (setupDraft.funding_certainty === "Unknown" && !String(setupDraft.funding_next_step || "").trim()) return frappe.msgprint("Add a practical next step for researching funding or income timing.");
         if (setupDraft.funding_certainty !== "Unknown" && (!String(setupDraft.funding_when || "").trim() || setupDraft.funding_amount === "" || setupDraft.funding_amount == null || !String(setupDraft.funding_purpose || "").trim())) return frappe.msgprint("Add the expected timing, amount and purpose, or choose Unknown.");
         if (!String(setupDraft.priorities || "").trim()) return frappe.msgprint("Record the personal priorities this business needs to respect.");
         if (!String(setupDraft.unknowns || "").trim() || !String(setupDraft.unknowns_next_step || "").trim()) return frappe.msgprint("Record what remains unknown and one step to investigate it.");
       }
-      if (setupStep < 4) await api("save_setup_progress", {current_step: setupStep, payload: JSON.stringify(setupDraft)});
-      setupStep = Math.max(1, Math.min(4, setupStep + direction));
+      if (setupStep < 7) await api("save_setup_progress", {current_step: setupStep, payload: JSON.stringify(setupDraft)});
+      if (direction > 0 && setupStep === 2 && setupDraft.ai_choice === "No") setupStep = 4;
+      else if (direction < 0 && setupStep === 4 && setupDraft.ai_choice === "No") setupStep = 2;
+      else setupStep = Math.max(1, Math.min(7, setupStep + direction));
+      if (setupStep === 3 && !aiSetupInfo) await loadAiSetup();
       draw();
     };
     const finishSetup = async () => {
@@ -1341,8 +1439,18 @@
         root.on("click.bp", "[data-setup-next]", () => advanceSetup(1));
         root.on("click.bp", "[data-setup-finish]", finishSetup);
         root.on("change.bp", "[data-setup-field]", function () {
+          const key = this.dataset.setupField;
+          const oldProvider = setupDraft.ai_provider_type;
           setupCapture();
-          if (["mode", "jurisdiction", "time_certainty", "money_certainty", "funding_certainty"].includes(this.dataset.setupField)) draw();
+          if (key === "ai_provider_type" && oldProvider !== setupDraft.ai_provider_type) {
+            setupDraft.ai_model = "";
+            setupDraft.ai_endpoint = "";
+            setupDraft.ai_deployment = "";
+            setupDraft.ai_api_version = "";
+            setupDraft.ai_workspace_slug = "";
+            aiSecret = "";
+          }
+          if (["mode", "jurisdiction", "time_certainty", "money_certainty", "funding_certainty", "ai_provider_type"].includes(key)) draw();
         });
         return;
       }
