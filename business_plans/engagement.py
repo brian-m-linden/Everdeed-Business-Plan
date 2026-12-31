@@ -6,6 +6,7 @@ import uuid
 from decimal import Decimal, InvalidOperation
 
 import frappe
+from frappe.model.document import Document
 
 from . import config, founder_context, planning, providers
 from .service import disclosure_info, log, model as provider_model
@@ -14,10 +15,30 @@ from .service import disclosure_info, log, model as provider_model
 VALIDATION = "Product Validation"
 PLAN = "Founder Opportunity Plan"
 EVENT = "Validation Engagement Event"
+PROPOSAL = "Validation Engagement Proposal"
 AI_FEATURE = "Founder engagement transition"
 STATES = ("Part-time", "Full-time", "Paused", "Shelved")
 POINTS = ("Time", "Money", "Funding", "Personal priorities", "Unknowns", "Opportunity", "Operations")
 MAX_TEXT = 4000
+
+
+class EngagementProposalRecord(Document):
+    def validate(self):
+        if self.is_new() and not self.flags.get("internal_proposal"):
+            frappe.throw("AI proposals must be created by the server-side proposal workflow", frappe.PermissionError)
+        before = self.get_doc_before_save()
+        immutable = ("validation", "business_id", "founder_id", "context_signature", "policy_signature", "provider", "model", "prompt_revision", "original_proposal", "created_at")
+        if before and any(self.get(field) != before.get(field) for field in immutable):
+            frappe.throw("Original engagement proposal provenance is immutable", frappe.PermissionError)
+        if before and before.status != "Awaiting Review":
+            frappe.throw("Only an awaiting engagement proposal may be updated", frappe.PermissionError)
+        if before and not self.flags.get("approval_workflow"):
+            frappe.throw("Engagement proposals can only be finalized by the reviewed transition workflow", frappe.PermissionError)
+        if self.status == "Applied" and (not self.approved_proposal or not self.applied_event):
+            frappe.throw("Applied proposals require the founder-approved version and engagement event")
+
+    def on_trash(self):
+        frappe.throw("Engagement proposal history is preserved and cannot be deleted")
 
 
 def _flag(value):
@@ -402,7 +423,13 @@ def propose_transition(validation, values, evidence_ids="[]", policy_signature="
                 pass
         return {"ok": False, "message": "AI could not prepare a verifiable engagement plan. Nothing changed. You can retry or create the plan manually."}
     log(connection, AI_FEATURE, "Success", counts)
-    return {"ok": True, "context_signature": info["context_signature"], "policy_signature": info["policy_signature"],
+    saved = frappe.get_doc(dict(doctype=PROPOSAL, validation=prepared[0].name, business_id=prepared[1].name,
+        founder_id=frappe.session.user, context_signature=info["context_signature"], policy_signature=info["policy_signature"],
+        provider=connection["id"], model=provider_model(connection), prompt_revision=prompt.revision,
+        original_proposal=_json(result), status="Awaiting Review", created_at=frappe.utils.now_datetime()))
+    saved.flags.internal_proposal = True
+    saved.insert(ignore_permissions=True)
+    return {"ok": True, "proposal_id": saved.name, "context_signature": info["context_signature"], "policy_signature": info["policy_signature"],
         "provider": connection["id"], "model": provider_model(connection), "prompt_revision": prompt.revision,
         "proposal": result, "repeated_concerns": repeated}
 
@@ -531,22 +558,34 @@ def _apply(prepared, proposal, provider="", model="", prompt_revision=0):
 
 
 @frappe.whitelist(methods=["POST"])
-def apply_ai_transition(validation, values, evidence_ids="[]", context_signature="", policy_signature="", proposal="", provider="", model="", prompt_revision=0, allow_same=False):
+def apply_ai_transition(validation, values, evidence_ids="[]", context_signature="", policy_signature="", proposal_id="", proposal="", allow_same=False):
     values = frappe.parse_json(values) if isinstance(values, str) else values
     evidence_ids = frappe.parse_json(evidence_ids) if isinstance(evidence_ids, str) else evidence_ids
     prepared = _current_context(validation, values, evidence_ids, allow_same=_flag(allow_same))
     info = _disclosure_info(prepared)
     if context_signature != info["context_signature"] or policy_signature != info["policy_signature"]:
         frappe.throw("The opportunity, founder context or AI settings changed. Request a fresh proposal.", frappe.PermissionError)
-    connection, _ = config.resolve(AI_FEATURE)
-    if (connection.get("id") != provider or connection.get("type") != info.get("provider")
-            or provider_model(connection) != model or int(prompt_revision or 0) != info["prompt_revision"]
-            or not info["prompt_active"]):
+    saved = frappe.get_doc(PROPOSAL, proposal_id, for_update=True)
+    if (saved.validation != prepared[0].name or saved.business_id != prepared[1].name
+            or saved.founder_id != frappe.session.user or saved.status != "Awaiting Review"
+            or saved.context_signature != context_signature or saved.policy_signature != policy_signature):
+        frappe.throw("This AI proposal is unavailable or no longer matches the current review.", frappe.PermissionError)
+    if (saved.provider != info.get("connection") or saved.model != info.get("model")
+            or int(saved.prompt_revision or 0) != info["prompt_revision"] or not info["prompt_active"]):
+        saved.status = "Stale"; saved.flags.approval_workflow = True; saved.save(ignore_permissions=True)
         frappe.throw("The AI destination or prompt changed. Request and review a fresh proposal.", frappe.PermissionError)
     claim_ids = {x["name"] for x in prepared[7]["claims"]}
-    proposal = frappe.parse_json(proposal) if isinstance(proposal, str) else proposal
-    checked = _validate_proposal(proposal, set(evidence_ids), claim_ids)
-    return _apply(prepared, checked, provider, model, prompt_revision)
+    original = frappe.parse_json(saved.original_proposal or "{}")
+    edited = frappe.parse_json(proposal) if isinstance(proposal, str) else proposal
+    checked = _validate_proposal(edited, set(evidence_ids), claim_ids)
+    result = _apply(prepared, checked, saved.provider, saved.model, saved.prompt_revision)
+    saved.approved_proposal = _json(edited)
+    saved.founder_modified = _json(original) != _json(edited)
+    saved.status = "Applied"; saved.applied_at = frappe.utils.now_datetime()
+    saved.applied_event = result.get("event")
+    saved.flags.approval_workflow = True
+    saved.save(ignore_permissions=True)
+    return result
 
 
 @frappe.whitelist(methods=["POST"])
@@ -610,7 +649,7 @@ def private_plan(validation):
         "review_date": doc.review_date, "resumption_conditions": doc.resumption_conditions or ""}
 
 
-def has_permission(doc, user=None, permission_type=None, **kwargs):
+def has_permission(doc, user=None, ptype=None, **kwargs):
     user = user or frappe.session.user
     if not doc or getattr(doc, "founder_id", None) != user:
         return False
@@ -618,12 +657,12 @@ def has_permission(doc, user=None, permission_type=None, **kwargs):
         parent = frappe.get_doc(VALIDATION, doc.validation)
         if parent.business_id != doc.business_id:
             return False
-        role = planning.role(frappe.get_doc("Planning Business", doc.business_id))
+        role = planning.role(frappe.get_doc("Planning Business", doc.business_id), user)
     except Exception:
         return False
-    if permission_type == "delete" or doc.doctype == EVENT and permission_type in ("write", "create", "delete"):
+    if ptype == "delete" or doc.doctype == EVENT and ptype in ("write", "create", "delete"):
         return False
-    if permission_type in ("create", "write"):
+    if ptype in ("create", "write"):
         return role == "Owner" and doc.doctype == PLAN
     return role is not None
 

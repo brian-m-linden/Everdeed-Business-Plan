@@ -117,8 +117,8 @@ def setup():
             business(p)
 
 
-def role(b):
-    u = frappe.session.user
+def role(b, user=None):
+    u = user or frappe.session.user
     if u == b.principal:
         return "Owner"
     return next((m.responsibility for m in b.members if m.account == u), None)
@@ -384,6 +384,7 @@ def catalog():
             and bool(frappe.db.exists("DocType", "Task"))
         ),
         options=OPTIONS,
+        currencies=list(__import__("business_plans_finance").CURRENCIES),
         industries=INDUSTRIES,
         businesses=[
             {
@@ -399,6 +400,19 @@ def catalog():
 
 
 def setup_state():
+    if not frappe.db.table_exists(SETUP_DOCTYPE):
+        return {
+            "required": True,
+            "complete": False,
+            "outdated": False,
+            "available": False,
+            "version": SETUP_WIZARD_VERSION,
+            "saved_version": 0,
+            "status": "Setup tables need migration",
+            "current_step": 1,
+            "selected_business": None,
+            "draft": {},
+        }
     row = frappe.db.get_value(
         SETUP_DOCTYPE,
         {"user": frappe.session.user},
@@ -417,6 +431,7 @@ def setup_state():
         "required": not complete,
         "complete": complete,
         "outdated": outdated,
+        "available": True,
         "version": SETUP_WIZARD_VERSION,
         "saved_version": int(row.wizard_version or 0) if row else 0,
         "status": row.status if row else "Not started",
@@ -435,7 +450,7 @@ def setup_state():
     }
 
 
-def setup_has_permission(doc, user=None, permission_type=None, **kwargs):
+def setup_has_permission(doc, user=None, ptype=None, **kwargs):
     return bool(doc and doc.user == (user or frappe.session.user))
 
 
@@ -447,6 +462,8 @@ def setup_permission_query(user=None):
 def _setup_doc():
     if frappe.session.user == "Guest":
         frappe.throw("Sign in to save private setup progress", frappe.PermissionError)
+    if not frappe.db.table_exists(SETUP_DOCTYPE):
+        frappe.throw("The Business Plans setup table is not ready yet. Ask your site administrator to finish the Frappe migration, then reload this page.")
     name = frappe.db.get_value(SETUP_DOCTYPE, {"user": frappe.session.user}, "name")
     doc = frappe.get_doc(SETUP_DOCTYPE, name, for_update=True) if name else frappe.get_doc({"doctype": SETUP_DOCTYPE, "user": frappe.session.user})
     doc.flags.setup_service = True

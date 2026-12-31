@@ -98,6 +98,10 @@ prospect_id = validation.add_prospect(opportunity.name, frappe.as_json({"display
 frappe.set_user(reader)
 assert not frappe.get_list("Validation Prospect", filters={"name": prospect_id})
 assert not frappe.has_permission("Validation Prospect", "read", prospect_id)
+shared_channel = frappe.get_doc("Funding Channel", channel)
+assert funding.has_permission(shared_channel, reader, "read")
+assert not funding.has_permission(shared_channel, reader, "write"), "Shared funding channels must be read-only for Planning Users"
+assert not funding.has_permission(shared_channel, reader, "delete")
 frappe.set_user("Administrator")
 
 frappe.db.rollback()

@@ -192,27 +192,27 @@ def _business_id(doc):
     return None
 
 
-def has_permission(doc, user=None, permission_type=None, **kwargs):
+def has_permission(doc, user=None, ptype=None, **kwargs):
     user = user or frappe.session.user
     if user == "Administrator" or "System Manager" in frappe.get_roles(user):
         return True
     business_id = _business_id(doc)
     if not business_id:
         return False
-    role = planning.role(frappe.get_doc("Planning Business", business_id))
+    role = planning.role(frappe.get_doc("Planning Business", business_id), user)
     if doc.doctype == PROSPECT and role == "Reader":
         return False
-    if doc.doctype == DECISION and permission_type in ("create", "write"):
+    if doc.doctype == DECISION and ptype in ("create", "write"):
         return role == "Owner"
-    if doc.doctype == REVIEW and permission_type in ("create", "write", "delete"):
+    if doc.doctype == REVIEW and ptype in ("create", "write", "delete"):
         return False
     if doc.doctype == ENGAGEMENT_EVENT:
-        return role == "Owner" and permission_type not in ("create", "write", "delete")
-    if doc.doctype == PROSPECT and permission_type == "delete":
+        return role == "Owner" and ptype not in ("create", "write", "delete")
+    if doc.doctype == PROSPECT and ptype == "delete":
         return role == "Owner" and not doc.erpnext_lead
-    if permission_type == "delete":
+    if ptype == "delete":
         return role == "Owner" and doc.doctype not in (EVIDENCE, DECISION, REVIEW)
-    if permission_type in ("write", "create"):
+    if ptype in ("write", "create"):
         return role in EDITORS
     return role in (*EDITORS, "Reader")
 
@@ -910,9 +910,9 @@ def propose_engagement_transition(validation, values, evidence_ids="[]", policy_
 
 
 @frappe.whitelist(methods=["POST"])
-def apply_ai_engagement_transition(validation, values, evidence_ids="[]", context_signature="", policy_signature="", proposal="", provider="", model="", prompt_revision=0, allow_same=False):
+def apply_ai_engagement_transition(validation, values, evidence_ids="[]", context_signature="", policy_signature="", proposal_id="", proposal="", allow_same=False):
     from . import engagement
-    return engagement.apply_ai_transition(validation, values, evidence_ids, context_signature, policy_signature, proposal, provider, model, prompt_revision, allow_same)
+    return engagement.apply_ai_transition(validation, values, evidence_ids, context_signature, policy_signature, proposal_id, proposal, allow_same)
 
 
 @frappe.whitelist(methods=["POST"])

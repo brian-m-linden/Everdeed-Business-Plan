@@ -18,14 +18,7 @@ PREVIEW_TTL = 900
 
 
 def _money(value, currency):
-    precision = {
-        "CAD": 2,
-        "USD": 2,
-        "EUR": 2,
-        "GBP": 2,
-        "JPY": 0,
-        "KWD": 3,
-    }.get(currency, 2)
+    precision = engine.CURRENCY_PRECISION[currency]
     return Decimal(value).quantize(Decimal(1).scaleb(-precision), ROUND_HALF_UP)
 
 
@@ -105,6 +98,9 @@ def account_options(business_id, company):
         "auto_sync_last_checked": saved.get("auto_sync_last_checked")
         if saved.get("company") == company
         else None,
+        "auto_sync_authorization_required": bool(saved.get("auto_sync_authorization_required"))
+        if saved.get("company") == company
+        else False,
     }
 
 
@@ -323,6 +319,7 @@ def sync(business_id, token, replace=0):
             "company": snapshot["company"],
             "mappings": snapshot["mapping"],
             "auto_sync": snapshot["auto_sync"],
+            "authorized_by": frappe.session.user,
             "auto_sync_last_checked": last_checked,
             "auto_sync_conflicts": conflicts,
         }
@@ -333,7 +330,7 @@ def sync(business_id, token, replace=0):
 
 
 def scheduled_sync():
-    """Daily opt-in sync. Add new complete periods; never replace existing actuals."""
+    """Reconcile new and previously imported periods without replacing actuals."""
     if not installed():
         return 0
     from_periods = frappe.get_all(
@@ -341,18 +338,63 @@ def scheduled_sync():
     )
     latest = engine.month(frappe.utils.today()[:7], -1)
     processed = 0
+    session_user = frappe.session.user
     for row in from_periods:
         try:
             payload = json.loads(row.payload or "{}")
             saved = payload.get("erpnext_accounting") or {}
             if not saved.get("auto_sync") or not saved.get("company"):
                 continue
-            business = frappe.get_doc(planning.BUS, row.business_id)
-            start = engine.month(saved.get("auto_sync_last_checked") or planning.current(business)["model"]["start"], 1)
-            if start > latest:
+            authorized_by = saved.get("authorized_by")
+            if not authorized_by:
+                saved["auto_sync_authorization_required"] = True
+                payload["erpnext_accounting"] = saved
+                settings = frappe.get_doc("Planning Settings", row.name)
+                settings.payload = json.dumps(payload, ensure_ascii=False)
+                settings.save(ignore_permissions=True)
                 continue
-            cursor = start
+            frappe.set_user(authorized_by)
+            business = frappe.get_doc(planning.BUS, row.business_id)
+            if planning.role(business, authorized_by) not in ("Owner", "Planner"):
+                saved["auto_sync_authorization_required"] = True
+                payload["erpnext_accounting"] = saved
+                settings = frappe.get_doc("Planning Settings", row.name)
+                settings.payload = json.dumps(payload, ensure_ascii=False)
+                settings.save(ignore_permissions=True)
+                continue
+            if not frappe.has_permission("GL Entry", "read", user=authorized_by):
+                saved["auto_sync_authorization_required"] = True
+                payload["erpnext_accounting"] = saved
+                settings = frappe.get_doc("Planning Settings", row.name)
+                settings.payload = json.dumps(payload, ensure_ascii=False)
+                settings.save(ignore_permissions=True)
+                continue
+            if not any(company.name == saved["company"] for company in _company_rows()):
+                saved["auto_sync_authorization_required"] = True
+                payload["erpnext_accounting"] = saved
+                settings = frappe.get_doc("Planning Settings", row.name)
+                settings.payload = json.dumps(payload, ensure_ascii=False)
+                settings.save(ignore_permissions=True)
+                continue
+            model_start = planning.current(business)["model"]["start"]
+            if model_start > latest:
+                continue
+            cursor = model_start
             conflicts = set(saved.get("auto_sync_conflicts") or [])
+            imported = {}
+            for actual in planning.find(planning.ACT, business):
+                imported.setdefault(actual.record_key, (planning.data(actual), actual))
+            erpnext_periods = set()
+            for period, (_, actual) in imported.items():
+                if not actual.reference_id:
+                    continue
+                try:
+                    batch = planning.get("Actuals Import", business, actual.reference_id)
+                    details = planning.data(batch).get("source_details") or {}
+                    if details.get("system") == "ERPNext General Ledger" and details.get("company") == saved["company"]:
+                        erpnext_periods.add(period)
+                except Exception:
+                    continue
             while cursor <= latest:
                 to_period = min(engine.month(cursor, 11), latest)
                 rows, source = _collect(
@@ -362,21 +404,13 @@ def scheduled_sync():
                     to_period,
                     saved["mappings"],
                 )
-                preview = planning.import_rows(
-                    business,
-                    {"csv": _csv(rows), "source": "ERPNext · " + saved["company"]},
-                    True,
-                )
-                new_rows = {
-                    period: values
-                    for period, values in rows.items()
-                    if preview["status"][period] == "New"
-                }
-                conflicts.update(
-                    period
-                    for period, status in preview["status"].items()
-                    if status == "Replace"
-                )
+                new_rows = {}
+                for period, values in rows.items():
+                    prior = imported.get(period)
+                    if not prior:
+                        new_rows[period] = values
+                    elif period in erpnext_periods and prior[0] != values:
+                        conflicts.add(period)
                 if new_rows:
                     source["automatic"] = True
                     source["conflicts_not_replaced"] = sorted(conflicts)
@@ -391,6 +425,7 @@ def scheduled_sync():
                     )
                 saved["auto_sync_last_checked"] = to_period
                 saved["auto_sync_conflicts"] = sorted(conflicts)[-24:]
+                saved["auto_sync_authorization_required"] = False
                 cursor = engine.month(to_period, 1)
                 processed += len(new_rows)
             payload["erpnext_accounting"] = saved
@@ -402,4 +437,6 @@ def scheduled_sync():
                 frappe.get_traceback(),
                 "Business Plans ERPNext actuals sync failed for " + row.business_id,
             )
+        finally:
+            frappe.set_user(session_user)
     return processed

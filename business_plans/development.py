@@ -31,6 +31,10 @@ STATUS = {
     "Plan Profile": ("Draft", "Ready"),
     "Plan Version": ("Frozen",),
 }
+ESTABLISHMENT_MANAGED_FIELDS = frozenset({
+    "source_text", "source_hash", "retrieved_at", "source_quote", "source_confirmed",
+    "reviewed_by", "reviewed_at", "source_record", "erpnext_task", "erpnext_task_created_at",
+})
 CANADA_JURISDICTIONS = [
     "Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador",
     "Northwest Territories", "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island",
@@ -70,6 +74,15 @@ class DevelopmentRecord(Document):
             frappe.throw("Business development records cannot be moved between businesses", frappe.PermissionError)
         if self.record_type == "Plan Version" and not self.flags.get("freeze_plan"):
             frappe.throw("Create frozen plan versions through the reviewed compiler")
+        if self.record_type == "Establishment" and not self.flags.get("establishment_workflow"):
+            proposed = decode(self.payload).get("requirements", [])
+            before = self.get_doc_before_save()
+            previous = {r.get("id"): r for r in decode(before.payload).get("requirements", [])} if before else {}
+            for requirement in proposed:
+                old = previous.get(requirement.get("id"), {})
+                for fieldname in ESTABLISHMENT_MANAGED_FIELDS:
+                    if requirement.get(fieldname) != old.get(fieldname):
+                        frappe.throw("Official-source captures, verification details and ERPNext task links can only be changed through their reviewed workflows", frappe.PermissionError)
         if self.record_type == "Offering":
             data = decode(self.payload)
             if data.get("validation"):
@@ -98,12 +111,19 @@ def canonical(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str, allow_nan=False)
 
 
-def has_permission(doc, user=None, permission_type=None, **kwargs):
+def has_permission(doc, user=None, ptype=None, **kwargs):
     try:
-        b = planning.access(doc.business_id)
-        if doc.record_type == "Plan Version" and permission_type in ("write", "delete", "create"):
+        b = frappe.get_doc(planning.BUS, doc.business_id)
+        role = planning.role(b, user or frappe.session.user)
+        if not role:
             return False
-        return True
+        if doc.record_type == "Plan Version" and ptype in ("write", "delete", "create"):
+            return False
+        if ptype == "delete":
+            return role == "Owner" and doc.record_type != "Plan Version"
+        if ptype in ("write", "create"):
+            return role in EDITORS and doc.record_type != "Plan Version"
+        return role in EDITORS
     except Exception:
         return False
 
@@ -126,7 +146,11 @@ def business_list():
 def board(business_id):
     b = planning.access(business_id)
     result = {"business": {"name": b.name, "plan_id": b.plan_id, "profile": decode(b.profile)}, "role": planning.role(b), "erpnext_available": "erpnext" in frappe.get_installed_apps() and bool(frappe.db.exists("DocType", "Item")), "active_revision": b.active_revision, "revisions": [{"name": r.name, "record_key": r.record_key, "stage": r.stage} for r in planning.find(planning.REV, b, stage="Published")], "actuals": [{"name": r.name, "period": r.record_key, "payload": decode(r.payload)} for r in planning.find(planning.ACT, b)], "records": {}}
+    reader = result["role"] == "Reader"
     for kind in TYPES:
+        if reader:
+            result["records"][kind] = []
+            continue
         result["records"][kind] = [dict(name=r.name, title=r.title, status=r.status, payload=decode(r.payload), modified=r.modified) for r in frappe.get_all(RECORD, filters={"business_id": b.name, "record_type": kind}, fields=["name", "title", "status", "payload", "modified"], order_by="modified desc")]
     for plan in result["records"]["Capital Plan"]:
         items = plan["payload"].get("items", [])
@@ -135,11 +159,13 @@ def board(business_id):
             currency = item.get("currency") or "CAD"; group = totals.setdefault(currency, {"uses": Decimal(0), "received": Decimal(0)})
             if item.get("direction") == "Use": group["uses"] += Decimal(str(item.get("amount") or 0))
             elif item.get("direction", "Source") == "Source" and item.get("status") == "Funds received": group["received"] += Decimal(str(item.get("amount") or 0))
-        plan["funding_summary"] = {currency: {"uses": str(money(values["uses"])), "received": str(money(values["received"])), "unfunded_uses_after_received": str(money(max(Decimal(0), values["uses"] - values["received"]))) } for currency, values in totals.items()}
+        plan["funding_summary"] = {currency: {"uses": str(money(values["uses"], currency)), "received": str(money(values["received"], currency)), "unfunded_uses_after_received": str(money(max(Decimal(0), values["uses"] - values["received"]), currency))} for currency, values in totals.items()}
+    if reader:
+        result["actuals"] = []
     from .validation import VALIDATION, EVIDENCE
     result["validation_opportunities"] = frappe.get_all(VALIDATION, filters={"business_id": b.name}, fields=["name", "title", "lifecycle_stage"])
-    result["evidence"] = frappe.get_all(EVIDENCE, filters={"business_id": b.name}, fields=["name", "question", "source_type", "evidence_date", "source_name", "direction", "evidence_level", "summary", "file", "sensitive"], order_by="evidence_date desc")
-    result["pitch_decks"] = frappe.get_all("Business Pitch Deck", filters={"business_plan": b.plan_id, "owner": frappe.session.user}, fields=["name", "pitch_title", "audience", "reviewed", "modified"], order_by="modified desc")
+    result["evidence"] = [] if reader else frappe.get_all(EVIDENCE, filters={"business_id": b.name}, fields=["name", "question", "source_type", "evidence_date", "source_name", "direction", "evidence_level", "summary", "file", "sensitive"], order_by="evidence_date desc")
+    result["pitch_decks"] = [] if reader else frappe.get_all("Business Pitch Deck", filters={"business_plan": b.plan_id, "owner": frappe.session.user}, fields=["name", "pitch_title", "audience", "reviewed", "modified"], order_by="modified desc")
     return result
 
 
@@ -168,6 +194,16 @@ def save_record(business_id, record_type, title, payload, name=None, status=None
     if record_type == "Establishment":
         region = obj.get("region") or ""
         obj["jurisdiction_domains"] = list(dict.fromkeys(FEDERAL_DOMAINS + PROVINCE_DOMAINS.get(region, [])))
+        previous = frappe.get_doc(RECORD, name) if name else None
+        old_requirements = {r.get("id"): r for r in decode(previous.payload).get("requirements", [])} if previous else {}
+        managed = {"source_text", "source_hash", "retrieved_at", "source_quote", "source_confirmed", "reviewed_by", "reviewed_at", "source_record", "erpnext_task", "erpnext_task_created_at"}
+        for requirement in obj.get("requirements", []):
+            old = old_requirements.get(requirement.get("id"), {})
+            for fieldname in managed:
+                if fieldname in old:
+                    requirement[fieldname] = old[fieldname]
+                else:
+                    requirement.pop(fieldname, None)
     if name:
         doc = frappe.get_doc(RECORD, name)
         if doc.business_id != b.name or doc.record_type != record_type:
@@ -228,7 +264,7 @@ def research_establishment_source(business_id, record_name, requirement_id, url)
     from .funding import fetch_source
     body, digest = fetch_source(url, allowed)
     requirement.update(source_url=url, source_text=body, source_hash=digest, retrieved_at=frappe.utils.now_datetime().isoformat(), source_quote="", source_confirmed=False)
-    doc.payload = canonical(obj); doc.save()
+    doc.payload = canonical(obj); doc.flags.establishment_workflow = True; doc.save()
     return {"hash": digest, "retrieved_at": requirement["retrieved_at"], "text": body[:6000], "message": "Source retrieved. Confirm a relevant exact passage before using it as a verified requirement."}
 
 
@@ -246,7 +282,7 @@ def confirm_establishment_requirement(business_id, record_name, requirement_id, 
     if status == "Satisfied" and not ((req.get("satisfied_evidence") or "").strip() or (explanation or "").strip()):
         frappe.throw("Record the evidence or explanation for a completed requirement")
     req.update(classification=classification, status=status, explanation=explanation, source_quote=quote, source_confirmed=bool(quote and quote in req.get("source_text", "")), deadline=deadline or None, estimated_cost=str(estimated_cost) if estimated_cost not in (None, "") else None, responsible=responsible, reviewed_by=frappe.session.user, reviewed_at=frappe.utils.now_datetime().isoformat())
-    doc.payload = canonical(obj); doc.save(); return doc.name
+    doc.payload = canonical(obj); doc.flags.establishment_workflow = True; doc.save(); return doc.name
 
 
 @frappe.whitelist(methods=["POST"])
@@ -274,17 +310,18 @@ def requirement_to_erpnext_task(business_id, record_name, requirement_id, due=No
     if req.get("erpnext_task") and frappe.db.exists("Task", req["erpnext_task"]): return req["erpnext_task"]
     task = frappe.get_doc(dict(doctype="Task", subject=req["area"], description=(req.get("description") or "") + ("\n\nPlanning business: " + b.name), status="Open", exp_end_date=due or req.get("deadline") or None)).insert()
     req["erpnext_task"] = task.name; req["erpnext_task_created_at"] = frappe.utils.now_datetime().isoformat()
-    doc.payload = canonical(obj); doc.save()
+    doc.payload = canonical(obj); doc.flags.establishment_workflow = True; doc.save()
     return task.name
 
 
 
 @frappe.whitelist(methods=["POST"])
-def calculate_financing(business_id, principal, annual_rate, periods, payments_per_year=12, defer_periods=0, founder_ownership=100, equity_rounds="[]"):
-    planning.access(business_id, EDITORS)
-    schedule = loan_schedule(principal, annual_rate, periods, payments_per_year, defer_periods)
+def calculate_financing(business_id, principal, annual_rate, periods, payments_per_year=12, defer_periods=0, founder_ownership=100, equity_rounds="[]", currency=None):
+    business = planning.access(business_id, EDITORS)
+    currency = currency or json.loads(business.profile or "{}").get("currency", "CAD")
+    schedule = loan_schedule(principal, annual_rate, periods, payments_per_year, defer_periods, currency)
     rounds = frappe.parse_json(equity_rounds)
-    return {"loan_schedule": schedule, "equity_dilution": dilution_rounds(founder_ownership, rounds), "total_interest": str(sum((Decimal(r["interest"]) for r in schedule), Decimal(0)).quantize(Decimal("0.01")))}
+    return {"loan_schedule": schedule, "equity_dilution": dilution_rounds(founder_ownership, rounds), "total_interest": str(money(sum((Decimal(r["interest"]) for r in schedule), Decimal(0)), currency))}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -294,6 +331,9 @@ def apply_offering_to_forecast(business_id, offering_name, monthly_units, start_
     doc = planning.get(RECORD, b, offering_name)
     if doc.record_type != "Offering": frappe.throw("Select an offering")
     offering = decode(doc.payload); units = Decimal(str(monthly_units or 0))
+    currency = planning.current(b)["model"].get("currency", "CAD")
+    if (offering.get("currency") or currency) != currency:
+        frappe.throw("Offering currency must match the forecast currency. Review the offering or forecast before applying it.")
     price, direct = Decimal(str(offering.get("price") or 0)), Decimal(str(offering.get("direct_cost") or 0))
     if units <= 0 or price < 0 or direct < 0: frappe.throw("Enter positive monthly units and non-negative price and cost")
     model = deepcopy(planning.current(b)["model"])
@@ -318,7 +358,10 @@ def apply_establishment_cost(business_id, establishment_name, requirement_id, am
     if not req or not req.get("estimated_cost"): frappe.throw("Save an establishment cost estimate first")
     if not b.active_revision: frappe.throw("Configure a working forecast first")
     model = deepcopy(planning.current(b)["model"])
-    model["lines"].append({"label": req["area"] + " setup cost", "kind": "expenses", "amount": str(money(amount)), "frequency": "once", "start": str(start_period) + "-01", "day": 1, "establishment_requirement": requirement_id})
+    model_currency = model.get("currency", "CAD")
+    if (req.get("currency") or model_currency) != model_currency:
+        frappe.throw("Establishment cost currency must match the forecast currency. Review the requirement or forecast before applying it.")
+    model["lines"].append({"label": req["area"] + " setup cost", "kind": "expenses", "amount": str(money(amount, model_currency)), "frequency": "once", "start": str(start_period) + "-01", "day": 1, "establishment_requirement": requirement_id})
     return planning.save_revision(b, model, "Owner-reviewed establishment cost", "Base", True)
 
 
@@ -330,17 +373,20 @@ def apply_capital_to_forecast(business_id, capital_name, line_ids, reviewed=0):
     if doc.record_type != "Capital Plan": frappe.throw("Select a capital plan")
     if not b.active_revision: frappe.throw("Configure a working forecast first")
     chosen = set(frappe.parse_json(line_ids)); obj = decode(doc.payload); model = deepcopy(planning.current(b)["model"])
+    model_currency = model.get("currency", "CAD")
     for item in obj.get("items", []):
         if item.get("id") not in chosen: continue
+        if (item.get("currency") or model_currency) != model_currency:
+            frappe.throw("Capital item currency must match the forecast currency. Review the item or forecast before applying it.")
         if item.get("direction") == "Use": frappe.throw("A use of funds is not a cash source")
         if item.get("status") != "Funds received": frappe.throw("Only funds received may be added to forecast cash; applications and offers remain uncertain")
         kind = "draw" if item.get("source_type") in ("Loan", "Credit facility") else "contribution"
         model["lines"] = [line for line in model["lines"] if line.get("capital_item_id") != item.get("id")]
         effective = str(item.get("date") or model["start"])
         effective_date = effective + "-01" if len(effective) == 7 else effective
-        model["lines"].append({"label": "Received " + item.get("source_type", "funding") + " " + str(item.get("id"))[:6], "kind": kind, "amount": str(money(item.get("amount"))), "frequency": "once", "start": effective_date, "capital_item_id": item.get("id")})
+        model["lines"].append({"label": "Received " + item.get("source_type", "funding") + " " + str(item.get("id"))[:6], "kind": kind, "amount": str(money(item.get("amount"), model_currency)), "frequency": "once", "start": effective_date, "capital_item_id": item.get("id")})
         if kind == "draw" and item.get("periods"):
-            schedule = loan_schedule(item["amount"], item.get("annual_rate", 0), item["periods"], item.get("payments_per_year", 12), item.get("defer_periods", 0))
+            schedule = loan_schedule(item["amount"], item.get("annual_rate", 0), item["periods"], item.get("payments_per_year", 12), item.get("defer_periods", 0), model_currency)
             principal_by_month, interest_by_month, capitalized_by_month = {}, {}, {}
             start_date = date.fromisoformat(effective_date)
             for payment in schedule:
@@ -354,13 +400,13 @@ def apply_capital_to_forecast(business_id, capital_name, line_ids, reviewed=0):
                     days = 14 if freq == 26 else 7
                     d = start_date + timedelta(days=days * (payment["period"] - 1))
                     period_key = d.strftime("%Y-%m")
-                principal_by_month[period_key] = str(money(Decimal(principal_by_month.get(period_key, "0")) + Decimal(payment["principal"])))
+                principal_by_month[period_key] = str(money(Decimal(principal_by_month.get(period_key, "0")) + Decimal(payment["principal"]), model_currency))
                 if int(payment["period"]) <= int(item.get("defer_periods", 0)):
-                    capitalized_by_month[period_key] = str(money(Decimal(capitalized_by_month.get(period_key, "0")) + Decimal(payment["interest"])))
+                    capitalized_by_month[period_key] = str(money(Decimal(capitalized_by_month.get(period_key, "0")) + Decimal(payment["interest"]), model_currency))
                 else:
-                    interest_by_month[period_key] = str(money(Decimal(interest_by_month.get(period_key, "0")) + Decimal(payment["interest"])))
+                    interest_by_month[period_key] = str(money(Decimal(interest_by_month.get(period_key, "0")) + Decimal(payment["interest"]), model_currency))
             if capitalized_by_month:
-                model["lines"].append({"label": "Capitalized deferred interest " + str(item.get("id"))[:6], "kind": "draw", "amount": "0", "frequency": "monthly", "start": effective_date, "overrides": capitalized_by_month, "capital_item_id": item.get("id")})
+                model["lines"].append({"label": "Capitalized deferred interest " + str(item.get("id"))[:6], "kind": "capitalized_interest", "amount": "0", "frequency": "monthly", "start": effective_date, "overrides": capitalized_by_month, "capital_item_id": item.get("id")})
             model["lines"].append({"label": "Loan principal repayments " + str(item.get("id"))[:6], "kind": "repayment", "amount": "0", "frequency": "monthly", "start": effective_date, "overrides": principal_by_month, "capital_item_id": item.get("id")})
             model["lines"].append({"label": "Loan interest " + str(item.get("id"))[:6], "kind": "interest", "amount": "0", "frequency": "monthly", "start": effective_date, "overrides": interest_by_month, "capital_item_id": item.get("id")})
     if not chosen: frappe.throw("Select at least one received funding item")
@@ -441,7 +487,10 @@ def plan_content(b, profile):
     if selected_periods and "Financial forecasts and statements" not in content:
         frappe.throw("Select Financial forecasts and statements before including actuals")
     if selected_periods:
-        actuals = {row.record_key: planning.data(row) for row in planning.find(planning.ACT, b) if row.record_key in selected_periods}
+        actuals = {}
+        for row in planning.find(planning.ACT, b):
+            if row.record_key in selected_periods:
+                actuals.setdefault(row.record_key, planning.data(row))
         if selected_periods != set(actuals): frappe.throw("One or more selected actual periods are no longer available")
         content["Financial forecasts and statements"]["selected_actuals"] = actuals
     return {"title": profile.get("title") or plan.business_name, "audience": profile.get("audience", "Internal management"), "framework": profile.get("framework", "Traditional"), "currency": decode(b.profile).get("currency", "CAD"), "business_name": plan.business_name, "sections": content, "source_plan_modified": str(plan.modified), "generated_at": frappe.utils.now_datetime().isoformat(), "_selected_evidence_files": snapshot_evidence_files}
@@ -458,7 +507,7 @@ def freeze_plan(business_id, profile, include_sections):
     snapshot["snapshot_hash"] = digest
     encoded = canonical(snapshot)
     doc = frappe.get_doc(dict(doctype=RECORD, business_id=b.name, record_type="Plan Version", title=snapshot["title"], status="Frozen", payload=encoded, reference_id=obj.get("forecast_revision") or "", reference_doctype="Forecast Revision" if obj.get("forecast_revision") else ""))
-    doc.flags.freeze_plan = True; doc.insert()
+    doc.flags.freeze_plan = True; doc.insert(ignore_permissions=True)
     # Render concrete, downloadable files. The frozen JSON remains the canonical version.
     files = export_files(snapshot, digest)
     result = {}

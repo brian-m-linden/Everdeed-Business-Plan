@@ -138,37 +138,37 @@ class FundingRecord(Document):
             planning.access(self.business_id, EARLY_EDITORS)
 
 
-def _role_for(doc):
+def _role_for(doc, user=None):
     if doc.doctype in (APP, EVIDENCE, "Funding Activity", "Funding AI Review", "Funding Package"):
         business_id = doc.get("business_id")
         if not business_id and doc.doctype in ("Funding Activity", "Funding AI Review", "Funding Package"):
             business_id = doc.get("business_id")
-        return planning.role(frappe.get_doc("Planning Business", business_id)) if business_id else None
+        return planning.role(frappe.get_doc("Planning Business", business_id), user) if business_id else None
     if doc.doctype == CHANNEL:
-        return planning.role(frappe.get_doc("Planning Business", doc.business_id)) if doc.business_id else "Reader"
+        return planning.role(frappe.get_doc("Planning Business", doc.business_id), user) if doc.business_id else "Reader"
     if doc.doctype == ORG:
-        return planning.role(frappe.get_doc("Planning Business", doc.business_id)) if doc.business_id else "Reader"
+        return planning.role(frappe.get_doc("Planning Business", doc.business_id), user) if doc.business_id else "Reader"
     if doc.doctype == SOURCE:
         if doc.application:
             app = frappe.get_doc(APP, doc.application)
-            return planning.role(frappe.get_doc("Planning Business", app.business_id))
+            return planning.role(frappe.get_doc("Planning Business", app.business_id), user)
         channel = frappe.get_doc(CHANNEL, doc.channel)
-        return planning.role(frappe.get_doc("Planning Business", channel.business_id)) if channel.business_id else "Reader"
+        return planning.role(frappe.get_doc("Planning Business", channel.business_id), user) if channel.business_id else "Reader"
     return None
 
 
-def has_permission(doc, user=None, permission_type=None, **kwargs):
+def has_permission(doc, user=None, ptype=None, **kwargs):
     user = user or frappe.session.user
     if user == "Administrator" or "System Manager" in frappe.get_roles(user):
         return True
-    role = _role_for(doc)
+    role = _role_for(doc, user)
     if role is None:
         return False
     if doc.doctype in (ORG, CHANNEL) and not doc.get("business_id"):
-        return permission_type in (None, "read") and ("Planning User" in frappe.get_roles(user) or "Pitch Author" in frappe.get_roles(user))
-    if permission_type in ("write", "create"):
+        return ptype in (None, "read") and ("Planning User" in frappe.get_roles(user) or "Pitch Author" in frappe.get_roles(user))
+    if ptype in ("write", "create"):
         return role in ("Owner", "Planner", "Approver", "Reviewer")
-    if permission_type == "delete":
+    if ptype == "delete":
         return role == "Owner" and doc.doctype not in ("Funding Activity", "Funding AI Review", "Funding Package", SOURCE)
     return role in ("Owner", "Planner", "Approver", "Reviewer", "Reader")
 
@@ -192,11 +192,10 @@ def channel_query(user=None):
 
 def source_query(user=None):
     return (
-        "(`application` in (select `name` from `tabFunding Application` where "
-        + _business_sql(user)
-        + ") or `channel` in (select `name` from `tabFunding Channel` where "
-        + channel_query(user)
-        + "))"
+        "((`application` is not null and `application` != '' and `application` in "
+        "(select `name` from `tabFunding Application` where " + _business_sql(user) + ")) "
+        "or ((`application` is null or `application`='') and `channel` in "
+        "(select `name` from `tabFunding Channel` where " + channel_query(user) + ")))"
     )
 
 
@@ -397,7 +396,7 @@ def _source_rows(app):
     for url in urls[:8]:
         try:
             text, digest = fetch_source(url, domains)
-            previous = frappe.get_all(SOURCE, filters={"channel": channel.name, "application": app.name, "source_url": url, "status": "Captured"}, fields=["name", "content_hash"])
+            previous = frappe.get_all(SOURCE, filters={"channel": channel.name, "application": app.name, "source_url": url, "status": "Captured"}, fields=["name", "content_hash"], order_by="creation desc, name desc")
             changed = bool(previous and previous[0].content_hash != digest)
             row = frappe.get_doc(dict(doctype=SOURCE, channel=channel.name, application=app.name,
                 title=urlsplit(url).path.rsplit("/", 1)[-1] or channel.channel_name,
@@ -422,7 +421,7 @@ def _source_rows(app):
             rows.append(row)
         except FundingError as exc:
             errors.append(str(exc))
-    return rows, "\n".join(errors) if not rows else None
+    return rows, "\n".join(errors) if errors else None
 
 
 def _validate_requirement(item, sources):
@@ -604,6 +603,16 @@ def refresh(application):
             continue
         key = " ".join(label.casefold().split())
         if key in existing:
+            row = existing[key]
+            old_source = next((s for s in sources if s.name == row.source_record), None)
+            if old_source and getattr(old_source.flags, "source_changed", False):
+                row.source_record = source.name
+                row.source_quote = item["quote"]
+                row.source_location = item.get("location", "")[:160]
+                row.source_url = source.source_url
+                row.retrieved_at = source.retrieved_at
+                row.confirmation = CONFIRMATIONS[0]
+                row.evidence_status = "Out of date"
             continue
         new_rows.append(dict(requirement=label, requirement_type=item["type"], confirmation=CONFIRMATIONS[0], applicability="Not assessed", evidence_status="Not reviewed", source_record=source.name, source_quote=item["quote"], source_location=item.get("location", "")[:160], source_url=source.source_url, retrieved_at=source.retrieved_at, ai_note=item.get("note", "")[:500]))
     for row in new_rows:
@@ -643,6 +652,11 @@ def confirm_requirement(application, row_name, confirmed=1, applicability="", re
     if int(confirmed):
         if row.confirmation == "Manual research required":
             frappe.throw("Complete the manual research and add an official source before confirming this requirement")
+        source = frappe.get_doc(SOURCE, row.source_record) if row.source_record else None
+        if not source or source.status != "Captured" or source.source_url != row.source_url:
+            frappe.throw("Refresh this requirement from its current official source before confirming it")
+        if " ".join((row.source_quote or "").split()).casefold() not in " ".join((source.snapshot_text or "").split()).casefold():
+            frappe.throw("The saved quotation is no longer present in the current source. Research and confirm a current passage.")
         if row.requirement_type == "Unclear":
             if requirement_type not in ("Required", "Optional", "Conditional"):
                 frappe.throw("Classify this researched item as required, optional or conditional")

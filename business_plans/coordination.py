@@ -524,21 +524,21 @@ def export_summary(name, detailed=0):
         "hash": doc.snapshot_hash, "recipient": doc.organization}
 
 
-def has_permission(doc, user=None, permission_type=None, **kwargs):
+def has_permission(doc, user=None, ptype=None, **kwargs):
     user = user or frappe.session.user
     if doc.doctype in (ORG, PROGRAM):
-        return user != "Guest" and (permission_type not in ("write", "create", "delete") or "System Manager" in frappe.get_roles(user))
+        return user != "Guest" and (ptype not in ("write", "create", "delete") or "System Manager" in frappe.get_roles(user))
     if not doc or getattr(doc, "founder_id", None) != user:
         return False
     try:
-        role = planning.role(frappe.get_doc("Planning Business", doc.business_id))
+        role = planning.role(frappe.get_doc("Planning Business", doc.business_id), user)
     except Exception:
         return False
     if not role:
         return False
-    if permission_type in ("create", "write"):
+    if ptype in ("create", "write"):
         return role in EDIT_ROLES
-    if permission_type == "delete":
+    if ptype == "delete":
         return False
     return True
 

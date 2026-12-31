@@ -1,0 +1,26 @@
+{
+  "doctype": "DocType",
+  "name": "Validation Engagement Proposal",
+  "module": "Business Plans",
+  "autoname": "hash",
+  "track_changes": 0,
+  "fields": [
+    {"fieldname":"validation","label":"Product Validation","fieldtype":"Link","options":"Product Validation","reqd":1},
+    {"fieldname":"business_id","label":"Planning Business","fieldtype":"Link","options":"Planning Business","reqd":1},
+    {"fieldname":"founder_id","label":"Founder","fieldtype":"Link","options":"User","reqd":1},
+    {"fieldname":"context_signature","label":"Context Signature","fieldtype":"Data","reqd":1},
+    {"fieldname":"policy_signature","label":"Policy Signature","fieldtype":"Data","reqd":1},
+    {"fieldname":"provider","label":"AI Provider","fieldtype":"Data","reqd":1},
+    {"fieldname":"model","label":"AI Model","fieldtype":"Data","reqd":1},
+    {"fieldname":"prompt_revision","label":"Prompt Revision","fieldtype":"Int","reqd":1},
+    {"fieldname":"original_proposal","label":"Original AI Proposal","fieldtype":"Long Text","reqd":1},
+    {"fieldname":"approved_proposal","label":"Founder-Approved Proposal","fieldtype":"Long Text"},
+    {"fieldname":"founder_modified","label":"Edited by Founder","fieldtype":"Check","read_only":1},
+    {"fieldname":"status","label":"Status","fieldtype":"Select","options":"Awaiting Review\nApplied\nStale","reqd":1},
+    {"fieldname":"created_at","label":"Created At","fieldtype":"Datetime","reqd":1},
+    {"fieldname":"applied_at","label":"Applied At","fieldtype":"Datetime"},
+    {"fieldname":"applied_event","label":"Applied Event","fieldtype":"Link","options":"Validation Engagement Event"}
+  ],
+  "field_order": ["validation","business_id","founder_id","context_signature","policy_signature","provider","model","prompt_revision","original_proposal","approved_proposal","founder_modified","status","created_at","applied_at","applied_event"],
+  "permissions": [{"role":"System Manager","read":1}]
+}

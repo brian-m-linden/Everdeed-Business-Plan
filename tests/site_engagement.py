@@ -1,11 +1,13 @@
 """Verify founder engagement transitions and adaptive win flows on a disposable Frappe v16 site."""
 
 import frappe
+import json
+from unittest.mock import patch
 
 frappe.init(site="plain.local")
 frappe.connect()
 
-from business_plans import engagement, founder_context, planning, validation
+from business_plans import config, engagement, founder_context, planning, providers, validation
 
 
 business_id = planning.create(
@@ -128,6 +130,45 @@ engagement.apply_manual_transition(opportunity_id, same_state, context_signature
     proposal=manual_proposal("Replace the blocked task with a smaller reversible step."), allow_same=True)
 assert frappe.get_doc("Product Validation", opportunity_id).engagement_state == record.engagement_state
 assert frappe.db.count("Validation Engagement Event", {"validation": opportunity_id}) >= 13
+
+# AI proposals are stored before approval; client edits remain distinguishable from the original output.
+connection = frappe.get_doc(dict(doctype=config.CONNECTION, connection_id="engagement-proposal-test",
+    provider_type="openai", api_key="test-only", model="sample")).insert(ignore_permissions=True)
+settings = frappe.get_single(config.SETTINGS)
+settings.enabled = 1
+settings.default_provider = connection.name
+settings.save(ignore_permissions=True)
+transition = values(record.engagement_state, 3, 100, "Review a founder-editable AI route")
+disclosure = engagement.transition_disclosure(opportunity_id, transition, "[]", True)
+suggestion = {
+    "engagement_summary": "A bounded route keeps this opportunity moving alongside existing commitments.",
+    "rationale": "Start with one manageable task and record what it teaches.",
+    "recommended_next_action": "Talk with one purchasing decision-maker.",
+    "tasks": [{"point": "Opportunity", "title": "Talk with one buyer", "details": "Ask about the current workflow.",
+        "evidence_of_progress": "Record the buyer's response."}],
+    "revalidation_items": [], "assumptions_to_revisit": [], "commitments_to_review": [],
+    "alternatives_considered": [{"route": "Pause outreach", "tradeoff": "Preserves time but delays learning."}],
+    "commercial_concerns": [], "boundary_conflicts": [],
+}
+with patch.object(providers, "request", return_value=(json.dumps(suggestion), (10, 5))):
+    proposed = engagement.propose_transition(opportunity_id, transition, "[]", disclosure["policy_signature"], True)
+assert proposed["ok"] and proposed["proposal_id"]
+proposal_doc = frappe.get_doc(engagement.PROPOSAL, proposed["proposal_id"])
+assert frappe.parse_json(proposal_doc.original_proposal) == suggestion
+edited = dict(suggestion, rationale="I will start with a shorter conversation and review what I learn.")
+engagement.apply_ai_transition(opportunity_id, transition, "[]", proposed["context_signature"],
+    proposed["policy_signature"], proposed["proposal_id"], frappe.as_json(edited), True)
+proposal_doc.reload()
+assert proposal_doc.status == "Applied" and proposal_doc.founder_modified
+assert frappe.parse_json(proposal_doc.approved_proposal)["rationale"] == edited["rationale"]
+assert frappe.parse_json(proposal_doc.original_proposal) == suggestion
+tamper_rejected = False
+try:
+    proposal_doc.status = "Stale"
+    proposal_doc.save(ignore_permissions=True)
+except (frappe.ValidationError, frappe.PermissionError):
+    tamper_rejected = True
+assert tamper_rejected, "Direct proposal updates must not bypass the review workflow"
 
 frappe.db.rollback()
 print("Founder engagement and adaptive flow checks passed")

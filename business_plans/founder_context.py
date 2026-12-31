@@ -495,19 +495,19 @@ def apply_manual_reorganization(business_id, task_id, reason, context_signature,
     return _apply(b, doc, value, requirement, task, reason, proposal)
 
 
-def has_permission(doc, user=None, permission_type=None, **kwargs):
+def has_permission(doc, user=None, ptype=None, **kwargs):
     user = user or frappe.session.user
     if not doc or doc.founder_id != user:
         return False
     try:
-        role = planning.role(frappe.get_doc("Planning Business", doc.business_id))
+        role = planning.role(frappe.get_doc("Planning Business", doc.business_id), user)
     except Exception:
         return False
-    if permission_type == "delete" or doc.doctype == REORGANIZATION and permission_type in ("write", "create", "delete"):
+    if ptype == "delete" or doc.doctype == REORGANIZATION and ptype in ("write", "create", "delete"):
         return False
-    if doc.doctype == PROPOSAL and permission_type in ("write", "create"):
+    if doc.doctype == PROPOSAL and ptype in ("write", "create"):
         return False
-    if permission_type in ("create", "write"):
+    if ptype in ("create", "write"):
         return role in planning.ROLES and doc.doctype == CONTEXT
     return role in planning.ROLES
 

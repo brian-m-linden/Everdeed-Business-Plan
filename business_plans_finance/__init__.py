@@ -5,12 +5,13 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from collections import defaultdict
 from .prediction import predict_series as predict_series
+from .currency import CURRENCY_PRECISION, CURRENCIES
 
 D = Decimal
 ZERO = D(0)
 VERSION = "0.3.0"
 BALANCES = "cash receivables inventory assets payables debt credit equity".split()
-FLOWS = "revenue direct expenses payroll purchases consumption capex disposal proceeds draw repayment credit_draw credit_payment contribution distribution interest tax depreciation".split()
+FLOWS = "revenue direct expenses payroll purchases consumption capex disposal proceeds draw repayment credit_draw credit_payment contribution distribution interest capitalized_interest tax depreciation".split()
 STOCK = set(
     BALANCES + "reserve available_credit total_assets total_liabilities gap".split()
 )
@@ -173,9 +174,8 @@ def calculate_forecast(model, actuals=None, locked=None):
     fiscal = int(model.get("fiscal", 1))
     if not 1 <= horizon <= 120 or not 1 <= fiscal <= 12:
         raise ValueError("Check horizon and fiscal month")
-    precision = {"CAD": 2, "USD": 2, "EUR": 2, "GBP": 2, "JPY": 0, "KWD": 3}[
-        model.get("currency", "USD")
-    ]
+    currency = model.get("currency", "USD")
+    precision = CURRENCY_PRECISION[currency]
 
     def money(x):
         return number(x).quantize(D(1).scaleb(-precision), ROUND_HALF_UP)
@@ -338,7 +338,7 @@ def calculate_forecast(model, actuals=None, locked=None):
                     r.get("dispose"),
                     money(r.get("sale", 0)),
                 ]
-            if k in ("depreciation", "consumption", "disposal"):
+            if k in ("depreciation", "consumption", "disposal", "capitalized_interest"):
                 logs.append(
                     dict(period=p, line=r["label"], kind=k, amount=amount, due=None)
                 )
@@ -404,15 +404,19 @@ def calculate_forecast(model, actuals=None, locked=None):
                 if "depreciation" not in actual:
                     v["depreciation"] += charge
         if "interest" not in actual:
-            interest = money(
-                (
-                    prev["debt"] * number(model.get("rate", 0))
-                    + prev["credit"] * number(model.get("credit_rate", 0))
-                )
-                / 1200
+            scheduled_loan_interest = any(
+                line.get("capital_item_id")
+                and line.get("kind") in ("interest", "capitalized_interest")
+                and (line.get("start") or start + "-01")[:7] <= p
+                and (not line.get("overrides") or p in line["overrides"])
+                for line in lines
             )
+            debt_interest = ZERO if scheduled_loan_interest else prev["debt"] * number(model.get("rate", 0))
+            credit_interest = prev["credit"] * number(model.get("credit_rate", 0))
+            interest = money((debt_interest + credit_interest) / 1200)
             v["interest"] += interest
             event(dated(p, 31), -interest, "Interest", True, "operating")
+        v["interest"] += v["capitalized_interest"]
         v["gross_profit"] = v["revenue"] - v["direct"] - v["consumption"]
         v["operating_profit"] = (
             v["gross_profit"] - v["expenses"] - v["payroll"] - v["depreciation"]
@@ -447,15 +451,15 @@ def calculate_forecast(model, actuals=None, locked=None):
                     "direct",
                     "purchases",
                     "payroll",
-                    "interest",
                     "tax",
                 )
             )
+            + v["interest"] - v["capitalized_interest"]
             + sum(x for x in ops if x < 0)
         )
         v["inventory"] = prev["inventory"] + v["purchases"] - v["consumption"]
         v["assets"] = prev["assets"] + v["capex"] - v["depreciation"] - v["disposal"]
-        v["debt"] = prev["debt"] + v["draw"] - v["repayment"]
+        v["debt"] = prev["debt"] + v["draw"] + v["capitalized_interest"] - v["repayment"]
         v["credit"] = prev["credit"] + v["credit_draw"] - v["credit_payment"]
         v["available_credit"] = money(model.get("limit", 0)) - v["credit"]
         for k in ("inventory", "assets", "debt", "credit", "available_credit"):
@@ -470,6 +474,7 @@ def calculate_forecast(model, actuals=None, locked=None):
         v["operating_cf"] = (
             v["net_income"]
             + v["depreciation"]
+            + v["capitalized_interest"]
             + v["disposal"]
             - v["proceeds"]
             - (v["receivables"] - prev["receivables"])

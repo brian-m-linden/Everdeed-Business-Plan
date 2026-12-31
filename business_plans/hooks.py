@@ -86,7 +86,7 @@ has_permission.update(
 has_permission.update(
     {
         name: "business_plans.engagement.has_permission"
-        for name in ("Founder Opportunity Plan", "Validation Engagement Event")
+        for name in ("Founder Opportunity Plan", "Validation Engagement Event", "Validation Engagement Proposal")
     }
 )
 has_permission.update(
@@ -122,6 +122,7 @@ permission_query_conditions = {
     "Founder Flow Reorganization": "business_plans.founder_context.permission_query",
     "Founder Opportunity Plan": "business_plans.engagement.permission_query",
     "Validation Engagement Event": "business_plans.engagement.permission_query",
+    "Validation Engagement Proposal": "business_plans.engagement.permission_query",
     "Founder Capacity Activity": "business_plans.coordination.permission_query",
     "Founder Capacity Commitment": "business_plans.coordination.permission_query",
     "Coordination Request": "business_plans.coordination.permission_query",
