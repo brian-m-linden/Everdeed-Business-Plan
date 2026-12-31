@@ -9,7 +9,7 @@ requires-python = ">=3.10"
 dependencies = ["requests", "python-pptx>=1.0.2", "reportlab>=4.2", "pypdf>=5.1", "python-docx>=1.1", "openpyxl>=3.1"]
 
 [tool.setuptools.package-data]
-business_plans = ["*.txt", "public/js/*.js", "business_plans/sidebar/**/*.json", "business_plans/workspace/**/*.json", "business_plans/doctype/**/*.json"]
+business_plans = ["*.txt", "public/js/*.js", "public/css/*.css", "public/images/*.svg", "business_plans/sidebar/**/*.json", "business_plans/workspace/**/*.json", "business_plans/doctype/**/*.json"]
 business_plans_finance = ["*.LICENSE", "*.txt"]
 business_plans_library = ["*.json", "*.txt"]
 

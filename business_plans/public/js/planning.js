@@ -155,6 +155,9 @@
   async function desk(frm) {
     frm.disable_save();
     const root = frm.fields_dict.workbench.$wrapper;
+    root.closest(".page-container").addClass("everdeed-planning-desk");
+    frm.page.wrapper.find(".form-sidebar, .form-footer").hide();
+    if (frm.dashboard?.wrapper) frm.dashboard.wrapper.hide();
       let cat = await api("catalog"),
       id = frm.bp_id || cat.businesses[0]?.id,
       state,
@@ -1248,17 +1251,18 @@
       const b = cat.businesses.find((x) => x.id === id);
       let h =
         style +
-        '<section class="bp"><div class="bar">' +
+        '<section class="bp"><header class="bp-intro"><div><div class="bp-kicker">EVERDEED BUSINESS PLANS</div><h2>Make the next win more attainable.</h2><p>Move an opportunity forward, work out what needs attention, and keep the plan connected to the life around it.</p></div><div class="bp-intro-mark" aria-hidden="true"><span>e</span></div></header><div class="bp-lifecycle" aria-label="Business lifecycle"><div><span>01</span><strong>Conceptualize</strong><small>Find the opportunity</small></div><div><span>02</span><strong>Prove</strong><small>Learn from evidence</small></div><div><span>03</span><strong>Build</strong><small>Prepare to deliver</small></div><div><span>04</span><strong>Operate</strong><small>Keep adapting</small></div></div><div class="bp-toolbar"><div class="bp-business-select">' +
         select(
           "business",
           cat.businesses.map((x) => [x.id, x.name]),
           id,
         ) +
+        '</div><div class="bp-toolbar-actions">' +
         (cat.can_create
           ? bind("new", "New plan", () => wizard(false), true)
           : "") +
         bind("refresh", "Reload", () => reload()) +
-        "</div>";
+        "</div></div>";
       if (!state) {
         root.html(
           h +

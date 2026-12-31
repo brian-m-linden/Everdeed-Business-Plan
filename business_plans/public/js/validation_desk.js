@@ -17,7 +17,7 @@
 
   frappe.ui.form.on("Validation Desk",{
     async refresh(frm){
-      frm.disable_save();const root=frm.fields_dict.workspace.$wrapper;root.html(css+`<div class="ev-empty">Opening EverDeed Validation…</div>`);
+      frm.disable_save();const root=frm.fields_dict.workspace.$wrapper;root.closest(".page-container").addClass("everdeed-app-desk");frm.page.wrapper.find(".form-sidebar, .form-footer").hide();if(frm.dashboard?.wrapper)frm.dashboard.wrapper.hide();root.html(css+`<div class="ev-empty">Opening EverDeed Validation…</div>`);
       let businesses;try{businesses=await api("businesses");}catch(e){root.html(css+`<div class="ev-empty">${esc(e.message||"Validation Desk is unavailable.")}</div>`);return;}
       if(!businesses.length){root.html(css+`<div class="ev-empty"><h3>Start with a Planning Business</h3><p>EverDeed Validation keeps product assumptions, customer evidence and commercial decisions with the business they belong to.</p><button class="btn btn-primary" data-start-planning>Open Planning Desk</button></div>`);root.find("[data-start-planning]").on("click",()=>frappe.set_route("Form","Planning Desk","Planning Desk"));return;}
       let businessId=frm.evBusiness||businesses[0].id, selected=null, data=null, reviews=[];

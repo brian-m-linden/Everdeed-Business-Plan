@@ -2,6 +2,9 @@ frappe.ui.form.on("Business Development Desk", {
   refresh(frm) {
     frm.disable_save();
     const root = $(frm.fields_dict.workspace.wrapper);
+    root.closest(".page-container").addClass("everdeed-app-desk");
+    frm.page.wrapper.find(".form-sidebar, .form-footer").hide();
+    if (frm.dashboard?.wrapper) frm.dashboard.wrapper.hide();
     let selected = "", current = null, active = "Establishment";
     const css = `<style>
       .bd-wrap{max-width:1280px;margin:0 auto;color:var(--text-color)}.bd-head{display:flex;justify-content:space-between;gap:16px;align-items:center;margin:14px 0 24px}.bd-head h2{font-size:25px;margin:0 0 4px}.bd-muted{color:var(--text-muted);font-size:13px}.bd-select{min-width:250px;max-width:100%}.bd-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border-color);padding-bottom:12px;margin-bottom:18px}.bd-tab{border:1px solid var(--border-color);border-radius:20px;padding:8px 13px;background:var(--card-bg);cursor:pointer}.bd-tab.active{background:var(--primary);color:white;border-color:var(--primary)}.bd-panel{background:var(--card-bg);border:1px solid var(--border-color);border-radius:14px;padding:22px;margin:12px 0}.bd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:12px}.bd-card{border:1px solid var(--border-color);border-radius:12px;padding:16px;background:var(--fg-color)}.bd-card h4{margin:0 0 8px}.bd-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.bd-req{border-top:1px solid var(--border-color);padding:13px 0}.bd-pill{font-size:11px;border-radius:12px;padding:3px 8px;background:var(--subtle-fg)}.bd-empty{text-align:center;padding:54px 20px}.bd-status{font-size:12px;color:var(--text-muted)}.bd-stat{font-size:22px;font-weight:600}.bd-note{background:var(--subtle-fg);border-radius:10px;padding:12px;margin:12px 0}@media(max-width:650px){.bd-head{align-items:stretch;flex-direction:column}.bd-select{width:100%}.bd-panel{padding:14px}}

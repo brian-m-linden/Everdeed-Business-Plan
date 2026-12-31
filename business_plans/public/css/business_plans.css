@@ -1,0 +1,204 @@
+:root {
+  --everdeed-ink: #143b39;
+  --everdeed-teal: #167a6d;
+  --everdeed-mint: #e5f1ec;
+  --everdeed-sand: #f4f0e7;
+  --everdeed-line: #dce6e0;
+}
+
+.everdeed-planning-desk .layout-main-section-wrapper {
+  width: 100%;
+  max-width: none;
+}
+
+.everdeed-planning-desk .layout-main-section {
+  width: 100%;
+  max-width: none;
+  padding: 26px clamp(18px, 3vw, 42px) 44px;
+  border: 0;
+  background: #fbfcfa;
+}
+
+.everdeed-planning-desk .form-sidebar,
+.everdeed-planning-desk .layout-side-section,
+.everdeed-planning-desk .form-footer,
+.everdeed-planning-desk .form-dashboard-section {
+  display: none !important;
+}
+
+.everdeed-app-desk .layout-main-section-wrapper {
+  width: 100%;
+  max-width: none;
+}
+
+.everdeed-app-desk .layout-main-section {
+  width: 100%;
+  max-width: none;
+  padding: 22px clamp(16px, 2.8vw, 38px) 42px;
+  border: 0;
+  background: #fbfcfa;
+}
+
+.everdeed-app-desk .form-sidebar,
+.everdeed-app-desk .layout-side-section,
+.everdeed-app-desk .form-footer,
+.everdeed-app-desk .form-dashboard-section {
+  display: none !important;
+}
+
+.bp {
+  max-width: 1380px;
+  margin: 0 auto;
+  color: var(--everdeed-ink);
+}
+
+.bp .bp-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: 190px;
+  padding: clamp(24px, 4vw, 46px);
+  overflow: hidden;
+  position: relative;
+  border: 1px solid #d9e8e0;
+  border-radius: 20px;
+  background: linear-gradient(112deg, #edf6f0 0%, #f7f5ed 70%, #fbf7ed 100%);
+}
+
+.bp .bp-intro::after {
+  content: "";
+  position: absolute;
+  width: 270px;
+  height: 270px;
+  right: -72px;
+  bottom: -150px;
+  border: 1px solid rgba(22, 122, 109, .14);
+  border-radius: 50%;
+  box-shadow: 0 0 0 26px rgba(22, 122, 109, .035), 0 0 0 54px rgba(22, 122, 109, .025);
+  pointer-events: none;
+}
+
+.bp .bp-kicker {
+  color: var(--everdeed-teal);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .13em;
+  margin-bottom: 10px;
+}
+
+.bp .bp-intro h2 {
+  max-width: 720px;
+  margin: 0;
+  color: var(--everdeed-ink);
+  font-size: clamp(27px, 3vw, 40px);
+  font-weight: 650;
+  letter-spacing: -.035em;
+  line-height: 1.1;
+}
+
+.bp .bp-intro p {
+  max-width: 640px;
+  margin: 12px 0 0;
+  color: #4d6862;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.bp .bp-intro-mark {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: 0 0 82px;
+  width: 82px;
+  height: 82px;
+  border: 1px solid rgba(22, 122, 109, .2);
+  border-radius: 26px;
+  color: white;
+  background: linear-gradient(145deg, #1c8979, #145e58);
+  box-shadow: 0 12px 28px rgba(20, 75, 67, .14);
+  font-family: Georgia, serif;
+  font-size: 58px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.bp .bp-intro-mark span { transform: translateY(-3px); }
+
+.bp .bp-lifecycle {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 22px;
+}
+
+.bp .bp-lifecycle > div {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  padding: 13px 15px;
+  border: 1px solid var(--everdeed-line);
+  border-radius: 13px;
+  background: white;
+}
+
+.bp .bp-lifecycle > div > span {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--everdeed-teal);
+  background: var(--everdeed-mint);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.bp .bp-lifecycle strong { font-size: 13px; font-weight: 680; }
+.bp .bp-lifecycle small { margin-top: 2px; color: #6c817a; font-size: 11px; }
+
+.bp .bp-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+}
+
+.bp .bp-business-select select {
+  min-width: min(340px, 76vw);
+  border-color: var(--everdeed-line);
+  border-radius: 10px;
+  background: white;
+}
+
+.bp .bp-toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.bp .bp-toolbar-actions .btn-primary { border-color: #176f64; background: #176f64; }
+.bp .bp-toolbar-actions .btn-primary:hover { border-color: #10594f; background: #10594f; }
+.bp .bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.bp .stats { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin: 18px 0; }
+.bp .stat { border: 1px solid var(--everdeed-line); border-top: 3px solid var(--everdeed-teal); border-radius: 13px; background: white; }
+.bp .stat strong { color: var(--everdeed-ink); font-size: 22px; }
+.bp .stat.warn { border-color: #e6c4b5; border-top-color: #bd694b; }
+.bp .tabs { gap: 6px; border: 0; padding: 7px; border-radius: 12px; background: #eef3ef; }
+.bp .tabs .btn { border: 0; border-radius: 8px; background: transparent; }
+.bp .tabs .btn-primary { color: var(--everdeed-ink); background: white; box-shadow: 0 1px 3px rgba(20, 59, 57, .12); }
+.bp h3, .bp h4 { color: var(--everdeed-ink); }
+.bp details { border-color: var(--everdeed-line); }
+.bp .bp-capacity-strip { border-color: var(--everdeed-line) !important; border-radius: 12px !important; background: #f2f7f3 !important; }
+
+@media (max-width: 760px) {
+  .everdeed-planning-desk .layout-main-section { padding: 14px 12px 28px; }
+  .everdeed-app-desk .layout-main-section { padding: 14px 12px 28px; }
+  .bp .bp-intro { min-height: 0; padding: 24px 20px; border-radius: 16px; }
+  .bp .bp-intro-mark { flex-basis: 52px; width: 52px; height: 52px; border-radius: 17px; font-size: 38px; }
+  .bp .bp-lifecycle { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bp .bp-business-select { width: 100%; }
+  .bp .bp-business-select select { width: 100% !important; }
+  .bp .bp-toolbar-actions { width: 100%; }
+}

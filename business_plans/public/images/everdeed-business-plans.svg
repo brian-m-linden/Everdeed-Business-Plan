@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+  <title id="title">EverDeed Business Plans</title>
+  <defs>
+    <linearGradient id="g" x1="13" y1="7" x2="86" y2="91" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#238e7c"/>
+      <stop offset="1" stop-color="#125c56"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="88" height="88" rx="27" fill="url(#g)"/>
+  <path d="M68 29H38c-13 0-20 7-20 19s7 19 20 19h30V55H39c-4 0-6-2-6-7s2-7 6-7h29V29Z" fill="#fff"/>
+  <path d="M47 48h28v19H47z" fill="#d8efe5"/>
+  <path d="M53 59h17" stroke="#16796b" stroke-width="4" stroke-linecap="round"/>
+</svg>

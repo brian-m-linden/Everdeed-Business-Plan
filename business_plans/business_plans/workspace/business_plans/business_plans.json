@@ -1,18 +1,18 @@
 {
   "name": "Business Plans",
-  "title": "Business Plans",
+  "title": "EverDeed Business Plans",
   "module": "Business Plans",
   "standard": 1,
   "modified": "2026-12-28 16:54:00.000000",
   "doctype": "Workspace",
   "label": "Business Plans",
   "public": 1,
-  "icon": "briefcase",
+  "icon": "sparkles",
   "links": [
     {
-      "label": "Pitch Studio",
+      "label": "Plan and build",
       "type": "Card Break",
-      "link_count": 6
+      "link_count": 3
     },
     {
       "label": "Planning Desk",
@@ -42,6 +42,11 @@
       "type": "Link",
       "link_type": "DocType",
       "link_to": "Validation Desk"
+    },
+    {
+      "label": "Pitch Studio",
+      "type": "Card Break",
+      "link_count": 5
     },
     {
       "label": "Business Plan",
@@ -103,5 +108,5 @@
       "link_to": "AI Usage Log"
     }
   ],
-  "content": "[{\"id\": \"PitchStudio\", \"type\": \"card\", \"data\": {\"card_name\": \"Pitch Studio\", \"col\": 6}}, {\"id\": \"Settings\", \"type\": \"card\", \"data\": {\"card_name\": \"Settings\", \"col\": 6}}]"
+  "content": "[{\"id\":\"PlanAndBuild\",\"type\":\"card\",\"data\":{\"card_name\":\"Plan and build\",\"col\":6}},{\"id\":\"Validation\",\"type\":\"card\",\"data\":{\"card_name\":\"EverDeed Validation\",\"col\":6}},{\"id\":\"PitchStudio\",\"type\":\"card\",\"data\":{\"card_name\":\"Pitch Studio\",\"col\":6}},{\"id\":\"Settings\",\"type\":\"card\",\"data\":{\"card_name\":\"Settings\",\"col\":6}}]"
 }

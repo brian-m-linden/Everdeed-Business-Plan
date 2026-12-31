@@ -29,6 +29,9 @@
     async refresh(frm) {
       frm.disable_save();
       const root=frm.fields_dict.workspace.$wrapper;
+      root.closest(".page-container").addClass("everdeed-app-desk");
+      frm.page.wrapper.find(".form-sidebar, .form-footer").hide();
+      if (frm.dashboard?.wrapper) frm.dashboard.wrapper.hide();
       root.html(css+`<div class="funding-desk"><div class="fd-empty">Opening your Funding Desk…</div></div>`);
       let businesses=[];
       try { businesses=await api("businesses"); } catch(e) { root.html(css+`<div class="fd-empty">${esc(e.message||"Funding Desk is unavailable.")}</div>`);return; }

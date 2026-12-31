@@ -1,11 +1,22 @@
 app_name = "business_plans"
 app_title = "Business Plans"
 app_publisher = "Brian Linden"
-app_description = (
-    "Create business plans, pitch decks and private rehearsals in Frappe Desk."
-)
+app_description = "Validate opportunities, plan a business and prepare to move it forward."
+app_logo_url = "/assets/business_plans/images/everdeed-business-plans.svg"
+app_home = "/desk/business-plans/planning-desk"
 app_email = ""
 app_license = ""
+add_to_apps_screen = [
+    {
+        "name": app_name,
+        "logo": app_logo_url,
+        "title": "EverDeed Business Plans",
+        "route": app_home,
+        "has_permission": "frappe.permissions.check_app_permission",
+        "sequence_id": 40,
+    }
+]
+app_include_css = ["/assets/business_plans/css/business_plans.css"]
 
 after_install = "business_plans.planning.setup"
 after_migrate = "business_plans.planning.setup"

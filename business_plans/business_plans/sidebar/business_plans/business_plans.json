@@ -7,7 +7,7 @@
   "doctype": "Sidebar",
   "items": [
     {
-      "label": "Pitch Studio",
+      "label": "Plan and build",
       "type": "Section Break",
       "collapsible": 1,
       "indent": 1
@@ -27,6 +27,32 @@
       "child": 1
     },
     {
+      "label": "Funding Desk",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Funding Desk",
+      "child": 1
+    },
+    {
+      "label": "EverDeed Validation",
+      "type": "Section Break",
+      "collapsible": 1,
+      "indent": 1
+    },
+    {
+      "label": "Validation Desk",
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Validation Desk",
+      "child": 1
+    },
+    {
+      "label": "Pitch Studio",
+      "type": "Section Break",
+      "collapsible": 1,
+      "indent": 1
+    },
+    {
       "label": "Business Plan",
       "type": "Link",
       "link_type": "DocType",
@@ -34,35 +60,35 @@
       "child": 1
     },
     {
-      "label": "Business Pitch Deck",
+      "label": "Pitch Decks",
       "type": "Link",
       "link_type": "DocType",
       "link_to": "Business Pitch Deck",
       "child": 1
     },
     {
-      "label": "Business Elevator Pitch",
+      "label": "Elevator Pitches",
       "type": "Link",
       "link_type": "DocType",
       "link_to": "Business Elevator Pitch",
       "child": 1
     },
     {
-      "label": "Business Pitch Script",
+      "label": "Practice Scripts",
       "type": "Link",
       "link_type": "DocType",
       "link_to": "Business Pitch Script",
       "child": 1
     },
     {
-      "label": "Business Pitch Rehearsal",
+      "label": "Rehearsals",
       "type": "Link",
       "link_type": "DocType",
       "link_to": "Business Pitch Rehearsal",
       "child": 1
     },
     {
-      "label": "Settings",
+      "label": "AI settings",
       "type": "Section Break",
       "collapsible": 1,
       "indent": 1
@@ -75,21 +101,21 @@
       "child": 1
     },
     {
-      "label": "AI Provider Connection",
+      "label": "Provider Connections",
       "type": "Link",
       "link_type": "DocType",
       "link_to": "AI Provider Connection",
       "child": 1
     },
     {
-      "label": "AI Prompt Template",
+      "label": "Prompt Templates",
       "type": "Link",
       "link_type": "DocType",
       "link_to": "AI Prompt Template",
       "child": 1
     },
     {
-      "label": "AI Usage Log",
+      "label": "Usage Log",
       "type": "Link",
       "link_type": "DocType",
       "link_to": "AI Usage Log",
