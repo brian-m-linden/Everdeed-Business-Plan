@@ -17,6 +17,7 @@ add_to_apps_screen = [
     }
 ]
 app_include_css = ["/assets/business_plans/css/business_plans.css"]
+app_include_js = ["/assets/business_plans/js/app_shell.js"]
 
 after_install = "business_plans.planning.setup"
 after_migrate = "business_plans.planning.setup"

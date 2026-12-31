@@ -6,6 +6,159 @@
   --everdeed-line: #dce6e0;
 }
 
+/* Shared EverDeed appearance, scoped to this app's Desk routes. */
+body.everdeed-business-plans-app {
+  --everdeed-forest: #183f3a;
+  --everdeed-forest-deep: #12332f;
+  --everdeed-leaf: #2c7c68;
+  --everdeed-leaf-hover: #216b5a;
+  --everdeed-paper: #f6f8f5;
+  --everdeed-card: #fffefa;
+  --everdeed-soft-line: #dce6df;
+  background: var(--everdeed-paper);
+  color: #203e37;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body.everdeed-business-plans-app .navbar {
+  min-height: 54px;
+  border: 0;
+  background: var(--everdeed-forest);
+  box-shadow: 0 2px 10px rgba(20, 52, 46, .12);
+}
+
+body.everdeed-business-plans-app .navbar .navbar-brand,
+body.everdeed-business-plans-app .navbar .nav-link,
+body.everdeed-business-plans-app .navbar .icon,
+body.everdeed-business-plans-app .navbar .octicon {
+  color: #f3f8f4;
+  fill: #f3f8f4;
+}
+
+body.everdeed-business-plans-app .navbar .nav-link:hover,
+body.everdeed-business-plans-app .navbar .navbar-brand:hover {
+  color: #c6e5d6;
+}
+
+body.everdeed-business-plans-app .desk-sidebar {
+  border-right: 1px solid #e0e8e1;
+  background: #eff4ef;
+}
+
+body.everdeed-business-plans-app .desk-sidebar .sidebar-item-label,
+body.everdeed-business-plans-app .desk-sidebar .desk-sidebar-item,
+body.everdeed-business-plans-app .desk-sidebar .standard-sidebar-item {
+  color: #35554a;
+}
+
+body.everdeed-business-plans-app .desk-sidebar .desk-sidebar-item,
+body.everdeed-business-plans-app .desk-sidebar .standard-sidebar-item {
+  margin: 2px 8px;
+  border-radius: 9px;
+}
+
+body.everdeed-business-plans-app .desk-sidebar .desk-sidebar-item:hover,
+body.everdeed-business-plans-app .desk-sidebar .standard-sidebar-item:hover {
+  background: #e2eee5;
+}
+
+body.everdeed-business-plans-app .desk-sidebar .desk-sidebar-item.selected,
+body.everdeed-business-plans-app .desk-sidebar .standard-sidebar-item.selected {
+  color: #174b3f;
+  background: #dcece1;
+  box-shadow: inset 3px 0 #39856d;
+}
+
+body.everdeed-business-plans-app .page-head {
+  border-bottom: 1px solid #e2e9e3;
+  background: rgba(255, 254, 250, .92);
+}
+
+body.everdeed-business-plans-app .page-head h1,
+body.everdeed-business-plans-app .page-title .title-text {
+  color: #183f3a;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+
+body.everdeed-business-plans-app .layout-main-section,
+body.everdeed-business-plans-app .workspace-container {
+  background-color: var(--everdeed-paper);
+}
+
+body.everdeed-business-plans-app .workspace .widget,
+body.everdeed-business-plans-app .workspace .widget-group,
+body.everdeed-business-plans-app .workspace .shortcut-widget-box,
+body.everdeed-business-plans-app .workspace .quick-list-widget-box {
+  border-color: var(--everdeed-soft-line);
+  border-radius: 13px;
+  background: var(--everdeed-card);
+  box-shadow: 0 3px 12px rgba(32, 62, 55, .035);
+}
+
+body.everdeed-business-plans-app .workspace .widget:hover,
+body.everdeed-business-plans-app .workspace .shortcut-widget-box:hover {
+  border-color: #c5dbcc;
+  box-shadow: 0 8px 21px rgba(32, 62, 55, .08);
+}
+
+body.everdeed-business-plans-app .btn-primary,
+body.everdeed-business-plans-app .btn-primary:focus {
+  border-color: var(--everdeed-leaf);
+  color: white;
+  background: var(--everdeed-leaf);
+  box-shadow: 0 2px 5px rgba(27, 92, 73, .12);
+}
+
+body.everdeed-business-plans-app .btn-primary:hover,
+body.everdeed-business-plans-app .btn-primary:active {
+  border-color: var(--everdeed-leaf-hover);
+  background: var(--everdeed-leaf-hover);
+}
+
+body.everdeed-business-plans-app .btn-default,
+body.everdeed-business-plans-app .btn-secondary {
+  border-color: #d8e3da;
+  border-radius: 8px;
+  color: #31584b;
+  background: #fffefa;
+}
+
+body.everdeed-business-plans-app .btn-default:hover,
+body.everdeed-business-plans-app .btn-secondary:hover {
+  border-color: #b7d1bf;
+  color: #1d5a4b;
+  background: #f1f7f1;
+}
+
+body.everdeed-business-plans-app .form-control,
+body.everdeed-business-plans-app input.form-control,
+body.everdeed-business-plans-app select.form-control,
+body.everdeed-business-plans-app textarea.form-control {
+  border-color: #d7e2d9;
+  border-radius: 8px;
+  background-color: #fffefa;
+}
+
+body.everdeed-business-plans-app .form-control:focus {
+  border-color: #6aa78f;
+  box-shadow: 0 0 0 3px rgba(65, 142, 113, .12);
+}
+
+body.everdeed-business-plans-app .modal-header,
+body.everdeed-business-plans-app .modal-footer {
+  border-color: #e3eae3;
+  background: #fafbf8;
+}
+
+body.everdeed-business-plans-app .modal-content,
+body.everdeed-business-plans-app .dropdown-menu {
+  overflow: hidden;
+  border: 1px solid #dce6df;
+  border-radius: 13px;
+  box-shadow: 0 14px 38px rgba(22, 52, 45, .13);
+}
+
 .everdeed-planning-desk .layout-main-section-wrapper {
   width: 100%;
   max-width: none;
