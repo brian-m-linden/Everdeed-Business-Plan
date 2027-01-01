@@ -379,13 +379,14 @@ def configuration():
 @frappe.whitelist()
 def onboarding_ai_status():
     """Expose only safe AI setup metadata to the guided onboarding flow."""
+    is_system_manager = "System Manager" in frappe.get_roles(frappe.session.user)
     try:
         current_mode = config.mode()
     except Exception:
         current_mode = "invalid"
-    can_configure = bool(frappe.has_role("System Manager")) and current_mode != "managed"
+    can_configure = is_system_manager and current_mode != "managed"
     result = {"mode": current_mode, "can_configure": can_configure}
-    if not frappe.has_role("System Manager"):
+    if not is_system_manager:
         result["needs_administrator"] = True
         return result
     if current_mode == "managed":
