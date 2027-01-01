@@ -142,6 +142,39 @@ def closed(b):
     return {k: data(r) for k, r in entries.items() if r.stage == "Closed"}
 
 
+def contiguous_months(periods):
+    """Return the newest uninterrupted run of closed monthly periods."""
+    months = sorted(periods)
+    if not months:
+        return []
+    run = [months[-1]]
+    for period in reversed(months[:-1]):
+        latest = run[-1]
+        year, month = map(int, latest.split("-"))
+        previous = f"{year - (month == 1):04d}-{12 if month == 1 else month - 1:02d}"
+        if period != previous:
+            break
+        run.append(period)
+    return list(reversed(run))
+
+
+def prediction_readiness(periods):
+    history = contiguous_months(periods)
+    count = len(history)
+    return {
+        "monthly_count": count,
+        "monthly_required": 12,
+        "monthly_ready": count >= 12,
+        "seasonality_required": 24,
+        "seasonality_ready": count >= 24,
+        "history_start": history[0] if history else None,
+        "history_end": history[-1] if history else None,
+        "daily_available": False,
+        "weekly_available": False,
+        "prophet_configured": bool(frappe.conf.get("business_plans_prophet_python")),
+    }
+
+
 def compute(b, model):
     periods = closed(b)
     if not 12 <= int(model.get("horizon", 36)) <= 120:
@@ -273,12 +306,32 @@ def wizard(options):
     industry = options.get("industry")
     if isinstance(industry, str):
         industry = [value.strip() for value in industry.split(",") if value.strip()]
+    elif isinstance(industry, (list, tuple)):
+        industry = [value.strip() for value in industry if isinstance(value, str) and value.strip()]
+    else:
+        industry = []
+    supported = set(INDUSTRIES)
+    selected_models = [value for value in industry if value in supported]
+    custom_labels = [value for value in industry if value not in supported]
+    # The setup field intentionally accepts a founder's own wording. Unknown
+    # labels are retained in the business profile, while the calculation model
+    # starts from the neutral user-defined framework instead of rejecting setup.
+    model_industries = list(selected_models)
+    if custom_labels:
+        model_industries.append("Other user-defined business")
+    if not model_industries:
+        model_industries = industry
     t = template(
         opt,
-        industry,
+        model_industries,
         bool(options.get("illustrative")),
         options.get("framework"),
     )
+    if custom_labels:
+        labels = selected_models + custom_labels
+        t["industry"] = ", ".join(labels)
+        t["industries"] = labels
+        t["industry_models"] = model_industries
     if options.get("copy_from"):
         other = access(options["copy_from"], ["Owner"])
         original = frappe.get_doc("Business Plan", other.plan_id)
@@ -721,6 +774,7 @@ def view(business_id, revision=None):
         profile=json.loads(b.profile),
         history=[header(r) for r in find(REV, b)],
         closed=sorted(periods),
+        prediction_readiness=prediction_readiness(periods),
         decisions={p: v["comparison"] for p, v in periods.items()},
         members=[
             dict(account=m.account, responsibility=m.responsibility) for m in b.members
@@ -731,6 +785,10 @@ def view(business_id, revision=None):
         pending=[],
         records={},
     )
+    if who == "Owner":
+        from .invitations import list_for_business
+
+        state["invitations"] = list_for_business(b.name)
     seen = set()
     for r in find(SCEN, b):
         if r.record_key not in seen:
@@ -952,7 +1010,11 @@ def predict_job(business_id, user, revision):
     b = access(business_id, ["Owner", "Planner"])
     if b.active_revision != revision:
         return
-    values = {p: entry["inputs"]["revenue"] for p, entry in closed(b).items()}
+    periods = closed(b)
+    history = contiguous_months(periods)
+    if len(history) < 12:
+        return
+    values = {p: periods[p]["inputs"]["revenue"] for p in history}
     result = engine.predict_series(
         values,
         frappe.conf.business_plans_prophet_python,
@@ -1099,8 +1161,12 @@ def change(business_id, action, arguments):
         )
         doc.save(ignore_permissions=True)
     elif action == "predict":
-        if len(closed(b)) < 12:
-            frappe.throw("Close at least twelve months first")
+        history = contiguous_months(closed(b))
+        if len(history) < 12:
+            frappe.throw(
+                f"Monthly forecasting becomes available after 12 consecutive closed months. "
+                f"You have {len(history)} so far; this is a normal part of building a useful history."
+            )
         if not frappe.conf.get("business_plans_prophet_python"):
             frappe.throw("Configure the isolated Prophet environment first")
         frappe.enqueue(

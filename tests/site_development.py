@@ -1,5 +1,6 @@
 """Run with the Frappe v16 bench Python on a disposable Frappe-only site."""
 import os
+from copy import deepcopy
 from unittest.mock import patch
 
 import frappe
@@ -7,7 +8,7 @@ import frappe
 frappe.init(site=os.environ.get("PITCH_TEST_SITE", "plain.local"), sites_path=os.environ.get("FRAPPE_SITES_PATH", "."))
 frappe.connect()
 
-from business_plans import development, planning, validation
+from business_plans import development, funding, planning, validation
 from business_plans_finance import calculate_forecast
 
 
@@ -30,7 +31,7 @@ assert frappe.db.exists("Planning Action", action_id)
 stored_establishment = frappe.get_doc(development.RECORD, establishment)
 stored_payload = development.decode(stored_establishment.payload)
 stored_req = next(row for row in stored_payload["requirements"] if row["id"] == req["id"])
-tampered = dict(stored_payload)
+tampered = deepcopy(stored_payload)
 next(row for row in tampered["requirements"] if row["id"] == req["id"]).update(
     source_text="fabricated", source_hash="0" * 64, source_quote="fabricated", source_confirmed=False,
     reviewed_by="Administrator", erpnext_task="NOT-A-TASK")
@@ -45,7 +46,7 @@ assert direct_edit_rejected, "Native document writes must not bypass official so
 development.save_record(business_id, "Establishment", stored_establishment.title, frappe.as_json(tampered), establishment)
 retained = next(row for row in development.decode(frappe.get_doc(development.RECORD, establishment).payload)["requirements"] if row["id"] == req["id"])
 assert retained["source_text"] == stored_req["source_text"] and retained["source_hash"] == stored_req["source_hash"]
-assert retained["source_quote"] == stored_req["source_quote"] and retained["erpnext_task"] == stored_req["erpnext_task"]
+assert retained["source_quote"] == stored_req["source_quote"] and retained.get("erpnext_task") == stored_req.get("erpnext_task")
 
 # Offering assumptions create a separate deterministic forecast revision and expose capacity.
 opportunity = validation.create_validation(business_id, frappe.as_json({"title": "New service", "opportunity": "A defined customer problem", "target_group": "Local businesses"}))
@@ -74,6 +75,62 @@ planning.record(planning.ACT, business, "2026-01", {"revenue": "10000", "direct"
 planning.record(planning.ACT, business, "2026-01", {"revenue": "8000", "direct": "0", "expenses": "0", "payroll": "0"})
 actual_snapshot = development.plan_content(business, {"sections": ["Financial forecasts and statements"], "actual_periods": ["2026-01"]})
 assert actual_snapshot["sections"]["Financial forecasts and statements"]["selected_actuals"]["2026-01"]["revenue"] == "8000"
+
+# Founder voice can be translated without sending the rest of the plan, and the reviewed pair freezes together.
+with patch("business_plans.config.resolve", return_value=({
+    "id": "local-test-provider", "type": "openai", "model": "mock-model",
+    "data_residency": "Local test only", "retention_notice": "No external request",
+    "operator_managed": True, "input_per_million": 0, "output_per_million": 0,
+}, (30, 2048))), patch("business_plans.providers.request", return_value=(frappe.as_json({"advice": "A reviewed, decision-ready description."}), (12, 8))) as draft_call:
+    translation = development.translate_plan_section(business_id, "Executive summary", "I help small shops get the equipment working again.", "Bank or lender")
+assert translation["result"]["advice"] == "A reviewed, decision-ready description."
+sent = draft_call.call_args.args[2]
+assert sent["founder_words"] == "I help small shops get the equipment working again."
+assert sent["section"] == "Executive summary" and sent["preferences"]["audience"] == "Bank or lender"
+assert sent["evidence"] == {}, "The translation request should not send unrelated saved plan fields"
+translated = development.plan_content(business, {"sections": ["Executive summary"], "audience": "Bank or lender", "section_translations": {"Executive summary": {
+    "founder_words": "I help small shops get the equipment working again.",
+    "decision_ready_version": "A reviewed, decision-ready description.",
+    "ai_audience": "Bank or lender",
+}}})
+translated_section = translated["sections"]["Executive summary"]
+assert translated_section["narrative"] == "A reviewed, decision-ready description."
+assert translated_section["founder_words"].startswith("I help small shops")
+audience_change_rejected = False
+try:
+    development.freeze_plan(business_id, frappe.as_json({"title": "Wrong audience", "audience": "Investor", "framework": "Lean", "section_translations": {"Executive summary": {
+        "founder_words": "I help small shops get the equipment working again.",
+        "decision_ready_version": "A reviewed, decision-ready description.",
+        "ai_audience": "Bank or lender",
+    }}}), frappe.as_json(["Executive summary"]))
+except frappe.ValidationError:
+    audience_change_rejected = True
+assert audience_change_rejected, "An AI translation must be reviewed or regenerated when its audience changes"
+
+# The compiler can include the selected funding application's confirmed checklist and exact source citation.
+channel = funding.create_channel(business_id, frappe.as_json({"organization_name": "Test Lending Organization", "channel_name": "Equipment Funding Program", "official_url": "https://example.org/program", "official_domains": "example.org"}))
+application = funding.create_application(business_id, frappe.as_json({"channel": channel, "application_title": "Equipment Funding Request", "requested_amount": "25000", "currency": "CAD", "purpose": "Equipment purchase"}))
+quote = "Applicants must provide a current cash flow forecast."
+with patch("business_plans.funding.fetch_source", return_value=(quote + " Additional official guidance for this test.", "b" * 64)):
+    funding.add_manual_requirement(application, "Current cash flow forecast", "Required", "https://example.org/program", quote, "Application guide · Financial section")
+funding_snapshot = development.plan_content(business, {"sections": ["Funding application requirements"], "funding_application": application})
+funding_record = funding_snapshot["sections"]["Funding application requirements"]["records"][0]
+assert funding_record["requirements"][0]["source_quote"] == quote
+assert funding_record["requirements"][0]["source_url"] == "https://example.org/program"
+assert funding_record["requirements"][0]["confirmation"] == "Confirmed by owner"
+compiled = development.freeze_plan(business_id, frappe.as_json({
+    "title": "Reviewed lender package", "audience": "Bank or lender", "framework": "Traditional",
+    "funding_application": application,
+    "section_translations": {"Executive summary": {
+        "founder_words": "I help small shops get the equipment working again.",
+        "decision_ready_version": "A reviewed, decision-ready description.",
+        "ai_audience": "Bank or lender",
+    }},
+}), frappe.as_json(["Executive summary", "Funding application requirements"]))
+compiled_payload = development.decode(frappe.get_doc(development.RECORD, compiled["version"]).payload)
+assert compiled_payload["sections"]["Executive summary"]["founder_words"].startswith("I help small shops")
+assert compiled_payload["sections"]["Funding application requirements"]["records"][0]["requirements"][0]["source_quote"] == quote
+assert compiled["files"]["docx"].startswith("/private/files/")
 
 # Applications are not forecast cash; received funding is, with a deterministic debt schedule.
 capital = development.save_record(business_id, "Capital Plan", "Equipment funding", frappe.as_json({"uses": "Purchase of equipment", "items": [

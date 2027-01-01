@@ -335,7 +335,7 @@
         if (tested?.error) frappe.msgprint({title: "Connection saved; test needs attention", message: e(tested.error), indicator: "orange"});
         else frappe.msgprint({title: "AI connection ready", message: "The provider connection was saved and its generic connection test succeeded. Business information has not been sent.", indicator: "green"});
       } catch (error) {
-        frappe.msgprint({title: "Connection saved; test did not finish", message: e(error.message || "The provider connection is saved. You can test it from AI Configuration."), indicator: "orange"});
+        frappe.msgprint({title: "Connection saved; test did not finish", message: e(error.message || "The provider connection is saved. You can test it from AI Setup."), indicator: "orange"});
       }
       draw();
     };
@@ -346,10 +346,10 @@
         return `<div class="bp-setup-ai-note"><strong>AI is managed by your site operator.</strong><p>${aiSetupInfo.enabled ? "The site reports that AI is enabled." : "AI is not currently enabled for this site."} You can continue setup; an administrator controls provider choice and credentials.</p>${managed ? `<ul>${managed}</ul>` : ""}${aiSetupInfo.error ? `<p>${e(aiSetupInfo.error)}</p>` : ""}</div>`;
       }
       if (!aiSetupInfo.can_configure) {
-        return `<div class="bp-setup-ai-note"><strong>A site administrator needs to configure the provider.</strong><p>You can continue planning manually while they set up AI in Business Plans → Settings → AI Configuration. Your answer and setup progress are saved; no provider credentials are collected here.</p></div>`;
+        return `<div class="bp-setup-ai-note"><strong>A site administrator needs to configure the provider.</strong><p>You can continue planning manually while they set up AI in Business Plans → Settings → AI Setup. Your answer and setup progress are saved; no provider credentials are collected here.</p></div>`;
       }
       if (setupDraft.ai_configured) {
-        return `<div class="bp-setup-ai-ready"><strong>AI connection is configured</strong><span>${e(setupDraft.ai_connection_id || aiSetupInfo.default_provider || "Configured connection")}</span><p>Connection details and credentials stay in the site’s protected AI settings. You can finish setup now or add another provider from AI Configuration later.</p></div>`;
+        return `<div class="bp-setup-ai-ready"><strong>AI connection is configured</strong><span>${e(setupDraft.ai_connection_id || aiSetupInfo.default_provider || "Configured connection")}</span><p>Connection details and credentials stay in the site’s protected AI settings. You can finish setup now or add another provider from AI Setup later.</p></div>`;
       }
       const provider = setupDraft.ai_provider_type || "openai";
       const endpoint = ["azure", "anythingllm", "compatible", "ollama"].includes(provider);
@@ -369,7 +369,7 @@
       if (setupStep === 1) {
         body = `<div class="bp-setup-welcome"><span class="bp-home-empty-mark" aria-hidden="true">e</span><div><div class="bp-kicker">A WORKSPACE BUILT AROUND REAL LIFE</div><h3>Welcome to EverDeed Business Plans.</h3><p>We help you make the next win more attainable. Start with the business you want to build, the resources you can safely commit, and the parts of life this work must respect.</p><p>This brief setup is required because a plan that ignores your time, available capital, funding timing and protected priorities can create pressure instead of helping you move forward. Your answers stay private by default and can be revised as circumstances change.</p></div></div>`;
       } else if (setupStep === 2) {
-        body = `<div class="bp-setup-ai-choice"><div class="bp-kicker">OPTIONAL ASSISTANCE</div><h3>Are you using AI?</h3><p>AI can help draft and review planning material. You remain in control, and each feature explains what information it will share before it sends a request.</p><div class="bp-setup-grid">${setupField("ai_choice", "Would you like to set up AI now?", "select", [["No", "No, continue without setting up AI"], ["Yes", "Yes, set up an AI provider"]])}</div><small>You can enable or change AI providers later in Business Plans → Settings → AI Configuration. Manual planning always remains available.</small></div>`;
+        body = `<div class="bp-setup-ai-choice"><div class="bp-kicker">OPTIONAL ASSISTANCE</div><h3>Are you using AI?</h3><p>AI can help draft and review planning material. You remain in control, and each feature explains what information it will share before it sends a request.</p><div class="bp-setup-grid">${setupField("ai_choice", "Would you like to set up AI now?", "select", [["No", "No, continue without setting up AI"], ["Yes", "Yes, set up an AI provider"]])}</div><small>You can enable or change AI providers later in Business Plans → Settings → AI Setup. Manual planning always remains available.</small></div>`;
       } else if (setupStep === 3) {
         body = aiProviderSetup();
       } else if (setupStep === 4) {
@@ -1789,14 +1789,44 @@
       }
       else if (tab === "Team")
         h +=
+          '<h3>People with access</h3><p class="text-muted">Invite someone by email and choose what they can do. They only get access after accepting while signed in with that address.</p>' +
           table(state.members, ["account", "responsibility"]) +
+          bind("invite_contributor", "Invite a contributor", () =>
+            ask(
+              "Invite someone to this business plan",
+              [
+                field("email", "Email address", "Email", null, "", true),
+                pick("responsibility", "What can they do?", ["Planner", "Approver", "Reviewer", "Reader"], "Planner"),
+              ],
+              async (v) => {
+                try {
+                  await frappe.call({
+                    method: "business_plans.invitations.invite",
+                    args: { business_id: id, email: v.email, responsibility: v.responsibility },
+                    freeze: true,
+                  });
+                  frappe.show_alert({message: "Invitation sent. Access begins when they accept it.", indicator: "green"});
+                  await reload();
+                } catch (error) {
+                  frappe.msgprint({title: "Invitation not sent", message: e(error.message || "Check the address and try again."), indicator: "orange"});
+                }
+              },
+              "Send invitation",
+            ),
+            true,
+          ) +
+          "<h3>Invitations</h3>" +
+          (state.invitations?.length
+            ? state.invitations.map((invite) => `<article class="bp-invitation-row"><div><strong>${e(invite.email)}</strong><span>${e(invite.responsibility)} · ${e(invite.status)}</span><small>${invite.status === "Pending" ? `Expires ${e(invite.expires_on)}` : `Sent ${e(invite.invited_on)}`}</small></div>${invite.status === "Pending" ? bind("cancel_invite_" + invite.name, "Cancel invitation", () => frappe.confirm("Cancel this invitation? The link will stop working.", async () => { try { await frappe.call({method: "business_plans.invitations.cancel_invitation", args: {business_id: id, invitation_id: invite.name}, freeze: true}); await reload(); } catch (error) { frappe.msgprint({title: "Could not cancel invitation", message: e(error.message || "Try again."), indicator: "orange"}); } })) : ""}</article>`).join("")
+            : '<p class="text-muted">No invitations have been sent for this plan.</p>') +
+          '<h3>Approval settings</h3>' +
           bind("team", "Manage access", () =>
             ask(
-              "Business members",
+              "Business roles and approvals",
               [
                 field(
                   "members",
-                  "One email,role per line. Roles are Planner, Approver, Reviewer and Reader.",
+                  "Current members · one account,role per line",
                   "Small Text",
                   null,
                   state.members

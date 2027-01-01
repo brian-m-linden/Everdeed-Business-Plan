@@ -81,19 +81,13 @@
     {
       "label": "Settings",
       "type": "Card Break",
-      "link_count": 4
+      "link_count": 3
     },
     {
-      "label": "AI Configuration",
+      "label": "AI Setup",
       "type": "Link",
-      "link_type": "DocType",
-      "link_to": "Business Plans AI Settings"
-    },
-    {
-      "label": "AI Provider Connection",
-      "type": "Link",
-      "link_type": "DocType",
-      "link_to": "AI Provider Connection"
+      "link_type": "Page",
+      "link_to": "ai-setup"
     },
     {
       "label": "AI Prompt Template",

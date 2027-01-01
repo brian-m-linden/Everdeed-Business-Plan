@@ -59,7 +59,7 @@ SECTIONS = [
     "Executive summary", "Company description", "Business structure and ownership", "Products and services",
     "Market research", "Commercial validation", "Competitive alternatives", "Sales and marketing strategy",
     "Operations and delivery", "Management and personnel", "Financial forecasts and statements",
-    "Sources and uses of funds", "Business establishment", "Milestones and contingencies", "Supporting evidence and appendices",
+    "Sources and uses of funds", "Business establishment", "Funding application requirements", "Milestones and contingencies", "Supporting evidence and appendices",
 ]
 
 
@@ -166,6 +166,8 @@ def board(business_id):
     result["validation_opportunities"] = frappe.get_all(VALIDATION, filters={"business_id": b.name}, fields=["name", "title", "lifecycle_stage"])
     result["evidence"] = [] if reader else frappe.get_all(EVIDENCE, filters={"business_id": b.name}, fields=["name", "question", "source_type", "evidence_date", "source_name", "direction", "evidence_level", "summary", "file", "sensitive"], order_by="evidence_date desc")
     result["pitch_decks"] = [] if reader else frappe.get_all("Business Pitch Deck", filters={"business_plan": b.plan_id, "owner": frappe.session.user}, fields=["name", "pitch_title", "audience", "reviewed", "modified"], order_by="modified desc")
+    from . import funding
+    result["funding_applications"] = funding.board(b.name).get("applications", [])
     return result
 
 
@@ -416,6 +418,8 @@ def apply_capital_to_forecast(business_id, capital_name, line_ids, reviewed=0):
 def plan_content(b, profile):
     selections = profile.get("sections") or SECTIONS
     if any(s not in SECTIONS for s in selections): frappe.throw("Invalid business plan section selection")
+    if profile.get("funding_application") and "Funding application requirements" not in selections:
+        frappe.throw("Select Funding application requirements before including a funding application")
     plan = frappe.get_doc("Business Plan", b.plan_id)
     content = {}
     mapping = {
@@ -429,6 +433,14 @@ def plan_content(b, profile):
     for section in selections:
         existing = next((x.narrative for x in (plan.get("plan_sections") or []) if x.heading == section and x.narrative), "")
         content[section] = {"narrative": existing or next((plan.get(f) for f in mapping.get(section, ()) if plan.get(f)), ""), "records": []}
+        translation = (profile.get("section_translations") or {}).get(section) or {}
+        if translation.get("founder_words") and translation.get("decision_ready_version"):
+            content[section]["translation_audience"] = translation.get("ai_audience") or "Founder-authored"
+            content[section].update(
+                narrative=translation["decision_ready_version"],
+                founder_words=translation["founder_words"],
+                translation_status="Founder reviewed",
+            )
         if section == "Commercial validation":
             from .validation import VALIDATION
             content[section]["records"] = [dict(name=x.name, title=x.title, stage=x.lifecycle_stage, summary=x.current_work, uncertainty=x.uncertainty) for x in frappe.get_all(VALIDATION, filters={"business_id": b.name}, fields=["name", "title", "lifecycle_stage", "current_work", "uncertainty"])]
@@ -439,6 +451,29 @@ def plan_content(b, profile):
             content[section]["records"] = [dict(title=x.title, status=x.status, **decode(x.payload)) for x in frappe.get_all(RECORD, filters={"business_id": b.name, "record_type": "Offering"}, fields=["title", "status", "payload"])]
         if section == "Business establishment":
             content[section]["records"] = [dict(title=x.title, **decode(x.payload)) for x in frappe.get_all(RECORD, filters={"business_id": b.name, "record_type": "Establishment"}, fields=["title", "payload"])]
+        if section == "Funding application requirements" and profile.get("funding_application"):
+            app = frappe.get_doc("Funding Application", profile["funding_application"])
+            app.check_permission("read")
+            if app.business_id != b.name:
+                frappe.throw("The selected funding application belongs to another business", frappe.PermissionError)
+            content[section]["records"] = [{
+                "application": app.application_title,
+                "channel": frappe.db.get_value("Funding Channel", app.channel, "channel_name"),
+                "status": app.status,
+                "requirements": [{
+                    "requirement": row.requirement,
+                    "type": row.requirement_type,
+                    "confirmation": row.confirmation,
+                    "applicability": row.applicability,
+                    "evidence_status": row.evidence_status,
+                    "evidence": row.evidence,
+                    "due_date": str(row.due_date or ""),
+                    "source_url": row.source_url,
+                    "source_location": row.source_location,
+                    "source_quote": row.source_quote,
+                    "retrieved_at": str(row.retrieved_at or ""),
+                } for row in app.requirements],
+            }]
         if section == "Sources and uses of funds":
             content[section]["records"] = [dict(title=x.title, **decode(x.payload)) for x in frappe.get_all(RECORD, filters={"business_id": b.name, "record_type": "Capital Plan"}, fields=["title", "payload"])]
         if section == "Milestones and contingencies":
@@ -496,10 +531,40 @@ def plan_content(b, profile):
     return {"title": profile.get("title") or plan.business_name, "audience": profile.get("audience", "Internal management"), "framework": profile.get("framework", "Traditional"), "currency": decode(b.profile).get("currency", "CAD"), "business_name": plan.business_name, "sections": content, "source_plan_modified": str(plan.modified), "generated_at": frappe.utils.now_datetime().isoformat(), "_selected_evidence_files": snapshot_evidence_files}
 
 
+@frappe.whitelist()
+def plan_translation_disclosure(business_id):
+    b = planning.access(business_id, EDITORS)
+    from .service import disclosure_info
+    return disclosure_info("Draft section", set(), include_finance=False)
+
+
+@frappe.whitelist(methods=["POST"])
+def translate_plan_section(business_id, section, founder_words, audience):
+    b = planning.access(business_id, EDITORS)
+    if section not in SECTIONS:
+        frappe.throw("Choose a business plan section")
+    founder_words = (founder_words or "").strip()
+    if not founder_words:
+        frappe.throw("Add your own words first so the draft can preserve what you mean")
+    plan = frappe.get_doc("Business Plan", b.plan_id)
+    plan.check_permission("read")
+    from .service import invoke
+    out = invoke(
+        "Draft section",
+        frappe._dict(selected_context="", extra_instructions="", audience=audience),
+        plan,
+        {"section": section, "audience": audience, "founder_words": founder_words},
+    )
+    return out
+
+
 @frappe.whitelist(methods=["POST"])
 def freeze_plan(business_id, profile, include_sections):
     b = planning.access(business_id, EDITORS, True); obj = frappe.parse_json(profile); selected = frappe.parse_json(include_sections)
     if obj.get("framework") not in ("Traditional", "Lean"): frappe.throw("Choose Traditional or Lean")
+    for section, translation in (obj.get("section_translations") or {}).items():
+        if translation.get("ai_audience") and translation["ai_audience"] != obj.get("audience", "Internal management"):
+            frappe.throw(f"Review or regenerate the {section} translation for the selected audience before freezing this plan")
     obj["sections"] = selected
     snapshot = plan_content(b, obj)
     evidence_files = snapshot.pop("_selected_evidence_files", [])
@@ -520,7 +585,7 @@ def freeze_plan(business_id, profile, include_sections):
             copied = frappe.get_doc(dict(doctype="File", file_name=file_info["name"], content=file_info["bytes"], is_private=1, attached_to_doctype=RECORD, attached_to_name=doc.name)).insert(ignore_permissions=True)
             if not copied.is_private or copied.attached_to_name != doc.name:
                 frappe.throw("Supporting evidence could not be preserved privately", frappe.PermissionError)
-    save_record(b.name, "Plan Profile", obj.get("title") or snapshot["title"], canonical({"title": obj.get("title") or snapshot["title"], "audience": obj.get("audience", "Internal management"), "framework": obj.get("framework", "Traditional"), "sections": selected, "forecast_revision": obj.get("forecast_revision") or "", "actual_periods": obj.get("actual_periods") or [], "evidence_ids": obj.get("evidence_ids") or [], "deck_ids": obj.get("deck_ids") or []}), status="Ready")
+    save_record(b.name, "Plan Profile", obj.get("title") or snapshot["title"], canonical({"title": obj.get("title") or snapshot["title"], "audience": obj.get("audience", "Internal management"), "framework": obj.get("framework", "Traditional"), "sections": selected, "forecast_revision": obj.get("forecast_revision") or "", "actual_periods": obj.get("actual_periods") or [], "evidence_ids": obj.get("evidence_ids") or [], "deck_ids": obj.get("deck_ids") or [], "funding_application": obj.get("funding_application") or "", "section_translations": obj.get("section_translations") or {}}), status="Ready")
     return {"version": doc.name, "hash": digest, "files": result}
 
 

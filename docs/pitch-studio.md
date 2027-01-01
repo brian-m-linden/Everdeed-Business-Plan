@@ -17,9 +17,9 @@ Opening a pitch compares its saved plan timestamp and financial fingerprint with
 
 ## Local administration
 
-Open **AI Provider Connection** and save one record per connection. Test connection sends a small synthetic request that may incur a charge. List models queries the provider catalogue where available. Connection IDs are stable. Use a new connection to change host or provider. Configure rates per million input and output tokens in a consistent currency. The usage log excludes prompts and responses. An unreported token count or unconfigured rate can produce a zero estimate.
+Open **Business Plans → Settings → AI Setup** to add a provider, test the connection, choose a default, and optionally route individual features through another saved connection. Connection names are used only inside this site. Model identifiers stay configurable. Azure uses a deployment name; AnythingLLM uses a workspace slug. Custom and self-hosted server origins must be approved by the site operator. Provider credentials are stored in Frappe Password fields and are never returned to the browser.
 
-Open **Business Plans AI Settings** to enable AI and choose the default connection, timeout (1–300 seconds) and output limit (64–32768 tokens). Match worker and reverse proxy timeouts. Feature Routes takes a JSON object keyed by Deck, Slide, Elevator, Script, Rehearsal or Evaluation. Use an existing connection ID and optional model override. Azure and AnythingLLM require a separate connection for a different deployment or workspace.
+The same page lets administrators turn AI on or off, set a request timeout (1–300 seconds), set a response length (64–32768 tokens), and record reported processing location, retention and provider privacy information. Connection tests send a generic message and may incur a provider charge; they do not send plan or founder information. Managed deployment settings are visible but read-only. The lower-level **Business Plans AI Settings** and **AI Provider Connection** records remain available to site administrators, but the guided page is the normal configuration path. The usage log excludes prompts and responses. An unreported token count or unconfigured rate can produce a zero estimate.
 
 | Type | Connection details |
 |---|---|

@@ -1,0 +1,9 @@
+{
+  "doctype": "Page",
+  "name": "business-plans-invitation",
+  "page_name": "business-plans-invitation",
+  "title": "Business Plan Invitation",
+  "module": "Business Plans",
+  "icon": "users",
+  "standard": 1
+}

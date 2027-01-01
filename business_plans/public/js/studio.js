@@ -103,6 +103,29 @@
         "</div>",
     );
   }
+  function renderCanvas(frm) {
+    const canvas = frm.fields_dict.studio_canvas?.$wrapper;
+    const table = frm.fields_dict.slides?.$wrapper;
+    if (!canvas || !table) return;
+    table.hide();
+    const slides = frm.doc.slides || [];
+    let index = Math.min(frm.__everdeedSlideIndex || 0, Math.max(0, slides.length - 1));
+    frm.__everdeedSlideIndex = index;
+    const render = () => {
+      const slide = (frm.doc.slides || [])[index];
+      const cards = (frm.doc.slides || []).map((row, i) =>
+        `<button type="button" class="ev-slide-thumb ${i === index ? "active" : ""}" data-slide="${i}"><span>${String(i + 1).padStart(2, "0")}</span><strong>${esc(row.title || "Untitled slide")}</strong><small>${esc((row.body || "Add a few clear lines…").slice(0, 76))}</small></button>`,
+      ).join("");
+      canvas.html(`<div class="ev-slide-canvas"><div class="ev-canvas-head"><div><span class="ev-eyebrow">Pitch Studio</span><h3>Your story, slide by slide</h3><p>Arrange the story visually, then edit each slide in place. Your slides remain yours to change.</p></div><button type="button" class="btn btn-primary" data-add>＋ Add slide</button></div><div class="ev-canvas-layout"><nav class="ev-slide-rail">${cards || `<div class="ev-canvas-empty">Start with a title, then build the story one slide at a time.</div>`}</nav><main class="ev-slide-workspace">${slide ? `<article class="ev-slide-stage" style="--slide-accent:${esc(frm.doc.accent || "#167a6d")}"><span>${esc(frm.doc.brand || frm.doc.pitch_title || "EverDeed")}</span><h2>${esc(slide.title || "Your slide title")}</h2><p>${esc(slide.body || "Your slide story will appear here.")}</p>${slide.chart_metric ? `<small>Approved figure · ${esc(slide.chart_metric)}</small>` : ""}<footer>${String(index + 1).padStart(2, "0")} <i>/</i> ${String(slides.length).padStart(2, "0")}</footer></article><div class="ev-slide-editor"><div class="ev-editor-title"><div><strong>Slide ${index + 1}</strong><span> · Edit the selected slide</span></div><div class="ev-slide-actions"><button type="button" data-move="-1" ${index === 0 ? "disabled" : ""} title="Move earlier">↑</button><button type="button" data-move="1" ${index === slides.length - 1 ? "disabled" : ""} title="Move later">↓</button><button type="button" data-duplicate title="Duplicate slide">Duplicate</button><button type="button" data-delete title="Remove slide">Remove</button></div></div><label>Slide title<input class="form-control" data-edit="title" value="${esc(slide.title || "")}" maxlength="52"></label><label>Slide content<textarea class="form-control" data-edit="body" rows="5" maxlength="300">${esc(slide.body || "")}</textarea></label><label>Speaker notes<textarea class="form-control" data-edit="notes" rows="3">${esc(slide.notes || "")}</textarea></label><div class="ev-canvas-tip">A clear title and one main idea make a slide easier to present. You can keep adding detail in your speaker notes.</div></div>` : `<div class="ev-canvas-empty ev-canvas-first"><span>01</span><h4>Your first slide is a starting point</h4><p>Add a slide and put down the idea you want your audience to remember.</p><button type="button" class="btn btn-primary" data-add>Add first slide</button></div>`}</main></div></div>`);
+      canvas.find("[data-slide]").on("click", function () { index = Number($(this).attr("data-slide")); frm.__everdeedSlideIndex = index; render(); });
+      canvas.find("[data-add]").on("click", () => { frm.add_child("slides", { title: "New slide" }); frm.doc.slides.forEach((x, i) => x.idx = i + 1); index = frm.doc.slides.length - 1; frm.__everdeedSlideIndex = index; frm.refresh_field("slides"); frm.dirty(); render(); });
+      canvas.find("[data-edit]").on("input", function () { const row = frm.doc.slides[index]; row[$(this).attr("data-edit")] = this.value; frm.dirty(); if ($(this).attr("data-edit") === "title" || $(this).attr("data-edit") === "body") { canvas.find(".ev-slide-stage h2").text(row.title || "Your slide title"); canvas.find(".ev-slide-stage p").text(row.body || "Your slide story will appear here."); canvas.find(".ev-slide-thumb.active strong").text(row.title || "Untitled slide"); canvas.find(".ev-slide-thumb.active small").text((row.body || "Add a few clear lines…").slice(0, 76)); } });
+      canvas.find("[data-move]").on("click", function () { const delta = Number($(this).attr("data-move")), next = index + delta; if (next < 0 || next >= frm.doc.slides.length) return; const rows = frm.doc.slides; [rows[index], rows[next]] = [rows[next], rows[index]]; rows.forEach((x, i) => x.idx = i + 1); index = next; frm.__everdeedSlideIndex = index; frm.refresh_field("slides"); frm.dirty(); render(); });
+      canvas.find("[data-duplicate]").on("click", () => { const source = frm.doc.slides[index]; const copy = frm.add_child("slides", { title: (source.title || "Slide") + " copy", body: source.body, notes: source.notes, chart_metric: source.chart_metric }); frm.doc.slides.forEach((x, i) => x.idx = i + 1); index = frm.doc.slides.indexOf(copy); frm.__everdeedSlideIndex = index; frm.refresh_field("slides"); frm.dirty(); render(); });
+      canvas.find("[data-delete]").on("click", () => frappe.confirm("Remove this slide from the draft?", () => { frm.doc.slides.splice(index, 1); frm.doc.slides.forEach((x, i) => x.idx = i + 1); index = Math.max(0, index - 1); frm.__everdeedSlideIndex = index; frm.refresh_field("slides"); frm.dirty(); render(); }));
+    };
+    render();
+  }
   function present(frm) {
     clean(frm);
     let index = 0;
@@ -177,6 +200,7 @@
   async function refresh(frm) {
     const doc = frm.doc,
       type = doc.doctype;
+    if (type === types[0]) renderCanvas(frm);
     const button = (text, fn, group) => frm.add_custom_button(text, fn, group);
     if (type === types[1]) {
       compare(frm);

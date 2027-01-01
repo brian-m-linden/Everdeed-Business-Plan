@@ -118,7 +118,7 @@ TYPES = {
 
 ADVISORS = {
     "Interview": "Ask focused questions about missing customers, operations and costs. Explain why each answer matters.",
-    "Draft section": "Draft the requested plan section using only the evidence. Mark gaps explicitly.",
+    "Draft section": "Translate the founder's own words into clear, decision-ready business plan language for the stated audience. Preserve their meaning, intent and energy while making the administrative structure easier for a lender or other decision-maker to follow. Reassure the founder that this translation is a normal part of preparing a business plan; it is not a judgment of their idea or how they expressed it. Never add facts, outcomes, customers or figures. Identify information gaps explicitly, distinguish evidence from assumptions, and leave the founder in control of the final wording.",
     "Assumptions": "Review the submitted assumptions for consistency and identify risks. Suggest changes for the owner to consider.",
     "Variance": "Explain the supplied variances. Distinguish observations from possible causes.",
     "Liquidity": "Discuss the saved funding gaps, their timing and options for addressing them.",

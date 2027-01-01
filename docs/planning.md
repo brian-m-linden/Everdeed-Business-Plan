@@ -29,8 +29,14 @@ If the supervisor already runs the long queue, restart it instead of starting an
 
 ## First plan
 
-1. Give creators the **Pitch Author** role. Give additional team members **Planning User** and assign their business roles in **Team**. These assignments are separate so a site user gains no financial access from the Desk role alone.
+1. Give pitch authors the **Pitch Author** role. The business owner can invite contributors by email from the plan’s **Team** tab and choose Planner, Approver, Reviewer or Reader. Invitation links expire after 14 days. The invitee must sign in with the invited address and accept before membership is added; acceptance grants the app’s **Planning User** Desk role and applies the selected business role. Existing site users can accept directly. New invitees can create an account if site sign-up is enabled; otherwise a site administrator must create the account first. Business membership checks continue to control access to each plan.
 2. Search Desk for **Planning Desk**. Choose **New plan**. Select startup or established, a framework, industry and jurisdiction. For an established business use the first month of your historical series. Select CAD, USD, GBP, EUR, JPY or KWD and the first month of your fiscal year. No exchange conversion is applied.
+
+## Contributors and roles
+
+The owner invites a person by email from **Team**. The invitation email opens a review page showing the business, assigned role and expiry date. Access is added only after the invitee accepts while signed in with that email address. Owners can cancel a pending invitation. Invitations are business-scoped; accepting one does not add the invitee to other businesses.
+
+Roles are Planner (prepare plans and forecasts), Approver (independent approvals where enabled), Reviewer (reviews and follow-up) and Reader (published information). The site-level **Planning User** role makes the app available in Desk; the business role and membership checks govern the invitee’s access to this business. A new account can be created during acceptance only when Frappe site sign-up is enabled.
 
 ### The Founder Is a Person
 
@@ -97,7 +103,7 @@ This integration reads ERPNext; it does not write to ERPNext accounting. It impo
 
 Close months in sequence. The comparison retains the budget, the working forecast immediately before close and prior-year data where available. Percentage variance uses the absolute comparison as denominator. A missing comparison or zero denominator has no percentage. The display highlights variances of at least 10%. To correct history reopen from the latest period backwards with a reason, replace inputs, then close in order. Previous reviews remain available. **Reviews** records decisions, due dates and follow-up for weekly, monthly, quarterly and annual work. Readers receive the latest published results only.
 
-**Prediction** requires 12 contiguous closed months and enables annual seasonality at 24. Prophet fits the historical training prefix for the backtest and refits all closed months for the forward prediction. Compare mean absolute error and bias with the baseline. The lower and upper estimates describe an 80% model interval. Accepting creates a revision with total revenue predictions, caps negatives at zero and applies the first revenue driver's collection terms. **Return to revenue drivers** removes these overrides on the next save.
+**Prediction** uses monthly actuals only. The Prediction tab shows history readiness before a suggestion is available: 12 consecutive closed months enable monthly trend suggestions, and 24 enable annual seasonality in that monthly model. A gap breaks the consecutive run; missing periods are not treated as zero. Daily and weekly forecasts are not available because this ledger does not record actuals at those time scales. Monthly totals are never split into invented daily or weekly activity. This is normal while a business builds its history, and statistical suggestions remain optional; the assumption-driven forecast is available in the meantime. Prophet fits a historical training prefix for the backtest and refits the newest consecutive monthly run for the forward prediction. Compare mean absolute error and bias with the baseline. The lower and upper estimates describe an 80% model interval. Accepting creates a revision with total revenue predictions, caps negatives at zero and applies the first revenue driver's collection terms. **Return to revenue drivers** removes these overrides on the next save.
 
 **AI advisor** is optional. Only the business owner can send selected narrative fields and opt into sharing financial summaries. The assumptions review includes individual driver lines when enabled. Advice has no write path to the model. Enter changes explicitly and save to recalculate.
 

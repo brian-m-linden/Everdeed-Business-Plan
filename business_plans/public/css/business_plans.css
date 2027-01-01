@@ -535,3 +535,39 @@ body.everdeed-business-plans-app .dropdown-menu {
 .bp .bp-industry-options button{padding:8px 10px;border:0;border-radius:6px;color:#375a4d;background:transparent;text-align:left;cursor:pointer}
 .bp .bp-industry-options button:hover,.bp .bp-industry-options button.is-selected{background:#edf5ee}
 .bp .bp-industry-field > small{color:#78877f;font-size:11px;line-height:1.45}
+.bp-ai-setup-page,.bp-invitation-page{max-width:1050px;margin:0 auto;padding:20px 16px 42px;color:#2d4f42}
+.bp-ai-setup>header{margin:0 0 18px;padding:clamp(20px,3vw,32px);border:1px solid #dce9df;border-radius:16px;background:linear-gradient(145deg,#f4f8f2,#fffefa 75%)}
+.bp-ai-setup>header h2,.bp-invitation-card h2{margin:7px 0;color:#21483b;font-size:clamp(24px,3vw,34px);letter-spacing:-.025em}
+.bp-ai-setup>header p,.bp-ai-setup-card>p,.bp-ai-section-heading p{max-width:760px;color:#687b71;line-height:1.6}
+.bp-ai-setup-card,.bp-invitation-card{margin:14px 0;padding:clamp(16px,2.5vw,24px);border:1px solid #e0e8e0;border-radius:14px;background:var(--card-bg,#fffefa);box-shadow:0 5px 18px rgba(35,62,50,.035)}
+.bp-ai-toggle,.bp-ai-section-heading,.bp-ai-connection{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.bp-ai-toggle p{margin:5px 0;color:#75847b;font-size:12px}
+.bp-ai-toggle label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.bp-ai-settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:13px;margin:20px 0}
+.bp-ai-settings-grid label,.bp-ai-route{display:grid;gap:6px;color:#486559;font-size:12px;font-weight:650}
+.bp-ai-settings-grid input,.bp-ai-settings-grid select,.bp-ai-route select{width:100%;min-width:0;padding:8px 9px;border:1px solid #d9e3dc;border-radius:7px;background:var(--control-bg,#fff)}
+.bp-ai-section-heading{margin-bottom:14px}
+.bp-ai-section-heading h3{margin:0;color:#31584b}
+.bp-ai-section-heading p{margin:5px 0 0;font-size:12px}
+.bp-ai-connection{padding:13px 0;border-top:1px solid #e8eee9}
+.bp-ai-connection>div:first-child{display:grid;gap:4px;min-width:0}
+.bp-ai-connection strong{color:#31584b}
+.bp-ai-connection span{color:#5f776a;font-size:12px}
+.bp-ai-connection small{color:#7c8981;font-size:11px}
+.bp-ai-connection>div:last-child{display:flex;gap:6px;flex-wrap:wrap}
+.bp-ai-routes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin:15px 0}
+.bp-ai-privacy{padding:10px 0;border-top:1px solid #e8eee9}
+.bp-ai-privacy p,.bp-ai-footnote,.bp-ai-empty{color:#78877f;font-size:12px;line-height:1.55}
+.bp-ai-setup details>summary{cursor:pointer;color:#31584b;font-weight:650}
+.bp-ai-setup details>p{margin-top:12px}
+.bp-invitation-page{max-width:720px;padding-top:clamp(24px,8vh,80px)}
+.bp-invitation-card{padding:clamp(22px,4vw,38px);line-height:1.6}
+.bp-invitation-card>p{color:#60756a}
+.bp-invitation-role{display:grid;gap:4px;margin:20px 0;padding:15px;border:1px solid #dce9df;border-radius:10px;background:#f5f8f3}
+.bp-invitation-role span,.bp-invitation-role small{color:#78877f;font-size:12px}
+.bp-invitation-role strong{color:#31584b;font-size:18px}
+.bp-invitation-card .btn{margin:8px 5px 0 0}
+.bp-invitation-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--border-color)}
+.bp-invitation-row>div{display:grid;gap:3px}
+.bp-invitation-row span,.bp-invitation-row small{color:var(--text-muted);font-size:12px}
+@media(max-width:640px){.bp-ai-connection,.bp-ai-section-heading,.bp-invitation-row{align-items:stretch;flex-direction:column}.bp-ai-connection>div:last-child{align-self:flex-start}.bp-ai-toggle{align-items:flex-start;flex-direction:column}}

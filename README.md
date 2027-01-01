@@ -33,7 +33,7 @@ For an existing installation, update the app checkout, install its Python depend
 
 Validated with Frappe **16.1.1** and ERPNext **16.0.0**. ERPNext is optional.
 
-After installation, assign **Pitch Author** to authors and open a saved **Business Plan** to enter Pitch Studio. Administrators can configure AI under **Business Plans → Settings → AI Configuration**; AI is off by default.
+After installation, assign **Pitch Author** to pitch authors and open a saved **Business Plan** to enter Pitch Studio. Site administrators can use **Business Plans → Settings → AI Setup** to connect and test providers, choose a default and feature-specific connections, and review reported provider data handling. AI is off by default. Business owners invite contributors from a plan’s **Team** tab; invitees accept by email before getting business access.
 
 ## Business Development
 

@@ -17,6 +17,7 @@ add_to_apps_screen = [
     }
 ]
 app_include_css = ["/assets/business_plans/css/business_plans.css"]
+web_include_css = ["/assets/business_plans/css/business_plans.css"]
 app_include_js = ["/assets/business_plans/js/app_shell.js"]
 
 after_install = "business_plans.planning.setup"
@@ -52,9 +53,14 @@ doctype_js["Planning Desk"] = "public/js/planning.js"
 doctype_js["Funding Desk"] = "public/js/funding_desk.js"
 doctype_js["Validation Desk"] = "public/js/validation_desk.js"
 doctype_js["Business Development Desk"] = "public/js/development.js"
+page_js = {
+    "ai-setup": "public/js/ai_setup.js",
+    "business-plans-invitation": "public/js/business_plans_invitation.js",
+}
 
 has_permission["Business Development Record"] = "business_plans.development.has_permission"
 has_permission["Business Plans Setup"] = "business_plans.planning.setup_has_permission"
+has_permission["Business Plan Invitation"] = "business_plans.invitations.has_permission"
 
 has_permission.update(
     {
@@ -131,3 +137,4 @@ permission_query_conditions = {
 }
 permission_query_conditions["Business Development Record"] = "business_plans.development.permission_query"
 permission_query_conditions["Business Plans Setup"] = "business_plans.planning.setup_permission_query"
+permission_query_conditions["Business Plan Invitation"] = "business_plans.invitations.get_permission_query_conditions"

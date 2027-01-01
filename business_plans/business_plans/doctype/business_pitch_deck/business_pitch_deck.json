@@ -83,6 +83,11 @@
       "description": "Choose a dark accent for a white background."
     },
     {
+      "fieldname": "studio_canvas",
+      "label": "Slide canvas",
+      "fieldtype": "HTML"
+    },
+    {
       "fieldname": "slides",
       "label": "Slides",
       "fieldtype": "Table",
@@ -173,6 +178,7 @@
     "content_section",
     "brand",
     "accent",
+    "studio_canvas",
     "slides",
     "chart_snapshot",
     "reviewed",

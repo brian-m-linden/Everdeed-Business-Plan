@@ -30,7 +30,8 @@
       "fieldname": "feature_routes",
       "label": "Feature Routes",
       "fieldtype": "Code",
-      "description": "JSON by feature, e.g. {\"Deck\":{\"provider\":\"primary\",\"model\":\"model-id\"}}"
+      "hidden": 1,
+      "description": "Feature routing is managed through the guided AI Setup page."
     },
     {
       "fieldname": "timeout_seconds",

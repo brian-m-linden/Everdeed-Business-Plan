@@ -88,23 +88,16 @@
       "child": 1
     },
     {
-      "label": "AI settings",
+      "label": "AI setup",
       "type": "Section Break",
       "collapsible": 1,
       "indent": 1
     },
     {
-      "label": "AI Configuration",
+      "label": "AI Setup",
       "type": "Link",
-      "link_type": "DocType",
-      "link_to": "Business Plans AI Settings",
-      "child": 1
-    },
-    {
-      "label": "Provider Connections",
-      "type": "Link",
-      "link_type": "DocType",
-      "link_to": "AI Provider Connection",
+      "link_type": "Page",
+      "link_to": "ai-setup",
       "child": 1
     },
     {

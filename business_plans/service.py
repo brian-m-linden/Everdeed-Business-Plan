@@ -419,6 +419,154 @@ def onboarding_ai_status():
     return result
 
 
+@frappe.whitelist()
+def ai_setup_data():
+    """Return the safe, form-ready provider settings for the guided AI page."""
+    frappe.only_for("System Manager")
+    mode = config.mode()
+    labels = {
+        "Deck": "Pitch deck slides",
+        "Slide": "Slide revision",
+        "Elevator": "Elevator pitches",
+        "Script": "Practice scripts",
+        "Rehearsal": "Interactive rehearsal",
+        "Evaluation": "Rehearsal feedback",
+        "Interview": "Guided plan interview",
+        "Draft section": "Business plan drafting",
+        "Assumptions": "Financial assumptions review",
+        "Variance": "Variance explanations",
+        "Liquidity": "Cash flow explanations",
+        "Scenarios": "Scenario comparison",
+        "Monthly summary": "Monthly summaries",
+        "Strategy": "Strategic review",
+    }
+    if mode == "managed":
+        deployment = config.deployment()
+        connections = config.managed(deployment)
+        return {
+            "mode": mode,
+            "editable": False,
+            "enabled": bool(deployment.get("enabled")),
+            "default_provider": deployment.get("default_provider"),
+            "connections": [
+                {
+                    "id": name,
+                    "type": c["type"],
+                    "model": model(c),
+                    "endpoint": c.get("endpoint") or "",
+                    "deployment": c.get("deployment") or "",
+                    "workspace_slug": c.get("workspace_slug") or "",
+                    "data_residency": c.get("data_residency") or "Not confirmed",
+                    "retention_notice": c.get("retention_notice") or "Not confirmed",
+                    "operator_managed": bool(c.get("operator_managed")),
+                    "provider_terms_url": c.get("provider_terms_url") or "",
+                    "has_credential": bool(c.get("key")),
+                }
+                for name, c in connections.items()
+            ],
+            "routes": config.routes(deployment),
+            "timeout_seconds": config.limits(deployment)[0],
+            "max_tokens": config.limits(deployment)[1],
+            "features": [{"key": key, "label": labels.get(key, key)} for key in config.PROMPTS],
+        }
+
+    settings = frappe.get_single(config.SETTINGS)
+    connections = []
+    for row in frappe.get_all(
+        config.CONNECTION,
+        fields=[
+            "name", "connection_id", "provider_type", "model", "endpoint",
+            "deployment", "api_version", "workspace_slug", "data_residency",
+            "retention_notice", "operator_managed", "provider_terms_url",
+        ],
+        order_by="modified desc",
+    ):
+        doc = frappe.get_doc(config.CONNECTION, row.name)
+        connections.append({
+            "id": row.name,
+            "type": row.provider_type,
+            "model": row.model or "",
+            "endpoint": row.endpoint or "",
+            "deployment": row.deployment or "",
+            "api_version": row.api_version or "",
+            "workspace_slug": row.workspace_slug or "",
+            "data_residency": row.data_residency or "Not confirmed",
+            "retention_notice": row.retention_notice or "Not confirmed",
+            "operator_managed": bool(row.operator_managed),
+            "provider_terms_url": row.provider_terms_url or "",
+            "has_credential": bool(doc.get_password("api_key", raise_exception=False)),
+        })
+    return {
+        "mode": mode,
+        "editable": True,
+        "enabled": bool(settings.enabled),
+        "default_provider": settings.default_provider or "",
+        "connections": connections,
+        "routes": config.routes(settings.as_dict()),
+        "timeout_seconds": int(settings.timeout_seconds or 60),
+        "max_tokens": int(settings.max_tokens or 4096),
+        "features": [{"key": key, "label": labels.get(key, key)} for key in config.PROMPTS],
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def save_ai_preferences(values):
+    """Save approachable enablement, default and feature routing choices."""
+    frappe.only_for("System Manager")
+    config.editable()
+    values = frappe.parse_json(values) if isinstance(values, str) else values
+    if not isinstance(values, dict):
+        frappe.throw("Review the AI settings and try again.")
+    settings = frappe.get_single(config.SETTINGS)
+    enabled = int(values.get("enabled") in (True, 1, "1", "true", "True"))
+    default_provider = str(values.get("default_provider") or "").strip()
+    if enabled and not default_provider:
+        frappe.throw("Choose a default AI connection before enabling AI.")
+    if default_provider and not frappe.db.exists(config.CONNECTION, default_provider):
+        frappe.throw("Choose one of the saved provider connections.")
+    if enabled:
+        try:
+            config.resolve("Deck", default_provider)
+        except Exception:
+            frappe.throw("The default connection needs attention before AI can be enabled. Edit and test that connection.")
+    try:
+        timeout, max_tokens = int(values.get("timeout_seconds", 60)), int(values.get("max_tokens", 4096))
+        config.limits({"timeout_seconds": timeout, "max_tokens": max_tokens})
+    except (TypeError, ValueError):
+        frappe.throw("Use a timeout from 1 to 300 seconds and an output limit from 64 to 32,768 tokens.")
+    submitted_routes = values.get("routes") or {}
+    if not isinstance(submitted_routes, dict):
+        frappe.throw("Review the feature connection choices and try again.")
+    previous_routes = config.routes(settings.as_dict())
+    routes = {}
+    for feature, connection in submitted_routes.items():
+        if feature not in config.PROMPTS:
+            frappe.throw("One feature connection choice is not recognized.")
+        connection = str(connection or "").strip()
+        if not connection:
+            continue
+        if not frappe.db.exists(config.CONNECTION, connection):
+            frappe.throw("Choose a saved connection for each feature.")
+        try:
+            config.resolve(feature, connection)
+        except Exception:
+            frappe.throw("One of the selected provider connections needs attention before it can be assigned.")
+        prior = previous_routes.get(feature, {})
+        route = {"provider": connection}
+        if prior.get("provider", default_provider) == connection and prior.get("model"):
+            route["model"] = prior["model"]
+        routes[feature] = route
+    settings.update({
+        "enabled": enabled,
+        "default_provider": default_provider,
+        "feature_routes": json.dumps(routes, ensure_ascii=False),
+        "timeout_seconds": timeout,
+        "max_tokens": max_tokens,
+    })
+    settings.save()
+    return ai_setup_data()
+
+
 @frappe.whitelist(methods=["POST"])
 def save_onboarding_ai(values):
     """Save an onboarding-selected AI connection using the existing admin controls."""
@@ -472,10 +620,17 @@ def save_onboarding_ai(values):
     else:
         doc = frappe.get_doc({"doctype": config.CONNECTION, **fields}).insert()
     settings = frappe.get_single(config.SETTINGS)
-    settings.enabled = 1
-    settings.default_provider = doc.name
-    settings.save()
-    return {"connection": doc.name, "provider_type": doc.provider_type, "model": doc.model or "", "enabled": True}
+    if values.get("make_default", True) or not settings.default_provider:
+        settings.enabled = 1
+        settings.default_provider = doc.name
+        settings.save()
+    return {
+        "connection": doc.name,
+        "provider_type": doc.provider_type,
+        "model": doc.model or "",
+        "enabled": bool(settings.enabled),
+        "is_default": settings.default_provider == doc.name,
+    }
 
 
 @frappe.whitelist(methods=["POST"])
