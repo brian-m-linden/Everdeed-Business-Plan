@@ -266,6 +266,15 @@
               : `<input type="${e(type)}" data-setup-field="${e(name)}" value="${e(value)}">`;
       return `<label class="${type === "checkbox" ? "bp-setup-field bp-setup-field-check" : "bp-setup-field"}"><span>${e(label)}</span>${control}${help}</label>`;
     };
+    const selectedIndustryValues = () => {
+      if (Array.isArray(setupDraft.industries)) return setupDraft.industries.filter((value) => typeof value === "string" && value.trim()).map((value) => value.trim());
+      return String(setupDraft.industry || "").split(",").map((value) => value.trim()).filter(Boolean);
+    };
+    const setupIndustryPicker = () => {
+      const values = selectedIndustryValues();
+      const options = cat.industries || [];
+      return `<div class="bp-setup-field bp-industry-field" data-industry-picker><span>Industry models or your own description</span><div class="bp-industry-picker"><div class="bp-industry-selected">${values.map((value) => `<span class="bp-industry-chip" data-industry-value="${e(value)}">${e(value)}<button type="button" aria-label="Remove ${e(value)}" data-industry-remove="${e(value)}">×</button></span>`).join("")}</div><input type="search" data-industry-search autocomplete="off" placeholder="Search and select industry models"><div class="bp-industry-options" data-industry-options hidden>${options.map((value) => `<button type="button" data-industry-option="${e(value)}">${e(value)}</button>`).join("")}<button type="button" data-industry-add hidden></button></div></div><small>Choose more than one model, or add your own wording. Custom industries use neutral starting assumptions.</small></div>`;
+    };
     const setupCapture = () => {
       const secret = root.find("[data-setup-secret]");
       if (secret.length) aiSecret = secret.val() || "";
@@ -273,6 +282,10 @@
         const key = this.dataset.setupField;
         setupDraft[key] = this.type === "checkbox" ? this.checked : this.value;
       });
+      if (root.find("[data-industry-picker]").length) {
+        setupDraft.industries = root.find(".bp-industry-chip").map(function () { return this.dataset.industryValue; }).get();
+        setupDraft.industry = setupDraft.industries.join(", ");
+      }
     };
     const setupOptions = (list) => list.map((item) => [item, item]);
     const loadAiSetup = async () => {
@@ -360,7 +373,7 @@
       } else if (setupStep === 3) {
         body = aiProviderSetup();
       } else if (setupStep === 4) {
-        body = `<div class="bp-setup-grid">${setupField("mode", "How would you like to begin?", "select", [["new", "Create a new plan"], ...(existing.length ? [["existing", "Continue with an existing plan"]] : []), ...(copyable.length ? [["copy", "Create a new plan from an existing one"]] : [])])}${setupDraft.mode === "existing" ? setupField("existing_business", "Choose your existing plan", "select", existing.map((x) => [x.id, x.name])) : ""}${setupDraft.mode === "copy" ? setupField("copy_from", "Start from this plan", "select", copyable.map((x) => [x.id, x.name])) : ""}${setupDraft.mode !== "existing" ? `${setupField("name", "What should we call this business?", "text", [], "You can change the name later.")}${setupField("stage", "Where is the business today?", "select", [["Startup", "Starting or pre-revenue"], ["Established", "Already operating"]])}${setupField("option", "Starting framework", "select", setupOptions(cat.options || []))}${setupField("framework", "Plan structure", "select", [["Traditional", "Traditional"], ["Lean", "Lean"]])}${setupField("industry", "Industry models", "text", [], "Optional. Combine models with commas; all assumptions remain editable.")}${setupField("jurisdiction", "Primary jurisdiction", "select", [["Canada", "Canada"], ["United States", "United States"], ["Neutral", "Jurisdiction-neutral / other"]])}${setupDraft.jurisdiction === "Canada" ? setupField("region", "Province or territory", "select", setupOptions(["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories", "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"])) : setupField("region", "State, province or region")}${setupField("municipality", "Municipality or community")}${setupField("currency", "Planning currency", "select", setupOptions(cat.currencies || ["CAD"]))}${setupField("start", "First forecast month", "month")}${setupField("fiscal", "Fiscal year starts in", "select", Array.from({length: 12}, (_, i) => [String(i + 1), new Date(2000, i, 1).toLocaleString(undefined, {month: "long"})]))}${setupField("illustrative", "Illustrative financial assumptions", "checkbox")}` : ""}</div>`;
+        body = `<div class="bp-setup-grid">${setupField("mode", "How would you like to begin?", "select", [["new", "Create a new plan"], ...(existing.length ? [["existing", "Continue with an existing plan"]] : []), ...(copyable.length ? [["copy", "Create a new plan from an existing one"]] : [])])}${setupDraft.mode === "existing" ? setupField("existing_business", "Choose your existing plan", "select", existing.map((x) => [x.id, x.name])) : ""}${setupDraft.mode === "copy" ? setupField("copy_from", "Start from this plan", "select", copyable.map((x) => [x.id, x.name])) : ""}${setupDraft.mode !== "existing" ? `${setupField("name", "What should we call this business?", "text", [], "You can change the name later.")}${setupField("stage", "Where is the business today?", "select", [["Startup", "Starting or pre-revenue"], ["Established", "Already operating"]])}${setupField("option", "Starting framework", "select", setupOptions(cat.options || []))}${setupField("framework", "Plan structure", "select", [["Traditional", "Traditional"], ["Lean", "Lean"]])}${setupIndustryPicker()}${setupField("jurisdiction", "Primary jurisdiction", "select", [["Canada", "Canada"], ["United States", "United States"], ["Neutral", "Jurisdiction-neutral / other"]])}${setupDraft.jurisdiction === "Canada" ? setupField("region", "Province or territory", "select", setupOptions(["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories", "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Quebec", "Saskatchewan", "Yukon"])) : setupField("region", "State, province or region")}${setupField("municipality", "Municipality or community")}${setupField("currency", "Planning currency", "select", setupOptions(cat.currencies || ["CAD"]))}${setupField("start", "First forecast month", "month")}${setupField("fiscal", "Fiscal year starts in", "select", Array.from({length: 12}, (_, i) => [String(i + 1), new Date(2000, i, 1).toLocaleString(undefined, {month: "long"})]))}${setupField("illustrative", "Illustrative financial assumptions", "checkbox")}` : ""}</div>`;
       } else if (setupStep === 5) {
         body = `<p class="bp-setup-copy">These are planning inputs, not a test of commitment. Estimates are welcome. If you do not know an answer, choose Unknown and add a practical way to learn it.</p><div class="bp-setup-grid">${setupField("time_certainty", "How certain are your available hours?", "select", setupOptions(["Known", "Estimate", "Unknown"]))}${setupDraft.time_certainty !== "Unknown" ? setupField("time_hours", "Hours available each week", "number") : setupField("time_next_step", "How will you find out?", "textarea")}${setupField("time_constraints", "What must this work fit around?", "textarea", [], "Include employment, care, health, family and other protected commitments.")}${setupField("money_certainty", "How certain are your available business funds?", "select", setupOptions(["Known", "Estimate", "Unknown"]))}${setupDraft.money_certainty !== "Unknown" ? `${setupField("capital_available", "Capital available to the business", "number")}${setupField("capital_protected", "Capital that must stay protected", "number")}` : setupField("money_next_step", "How will you find out?", "textarea")}${setupField("capital_notes", "What do those amounts include or exclude?", "textarea")}</div>`;
       } else if (setupStep === 6) {
@@ -1442,9 +1455,52 @@
       if (tab === "Setup") {
         root.html(intro + setupPage() + "</section>");
         attachBasic();
+        const filterIndustryOptions = (input) => {
+          const query = input.value.trim().toLocaleLowerCase();
+          const list = root.find("[data-industry-options]").prop("hidden", false);
+          let exact = false;
+          list.find("[data-industry-option]").each(function () {
+            const match = this.textContent.toLocaleLowerCase().includes(query);
+            const selected = selectedIndustryValues().includes(this.dataset.industryOption);
+            this.hidden = !match;
+            this.classList.toggle("is-selected", selected);
+            this.setAttribute("aria-pressed", selected ? "true" : "false");
+            if (this.textContent.toLocaleLowerCase() === query) exact = true;
+          });
+          const add = list.find("[data-industry-add]");
+          const duplicate = selectedIndustryValues().some((value) => value.toLocaleLowerCase() === query);
+          add.attr("data-industry-add", input.value.trim()).text(`Add “${input.value.trim()}” as a custom industry`).prop("hidden", !query || exact || duplicate);
+        };
         root.on("click.bp", "[data-setup-back]", () => advanceSetup(-1));
         root.on("click.bp", "[data-setup-next]", () => advanceSetup(1));
         root.on("click.bp", "[data-setup-finish]", finishSetup);
+        root.on("focus.bp click.bp", "[data-industry-search]", function () { filterIndustryOptions(this); });
+        root.on("input.bp", "[data-industry-search]", function () { filterIndustryOptions(this); });
+        root.on("click.bp", "[data-industry-option]", function () {
+          setupCapture();
+          const value = this.dataset.industryOption;
+          const values = selectedIndustryValues();
+          setupDraft.industries = values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
+          setupDraft.industry = setupDraft.industries.join(", ");
+          draw();
+        });
+        root.on("click.bp", "[data-industry-add]", function () {
+          const value = this.dataset.industryAdd?.trim();
+          if (!value) return;
+          setupCapture();
+          const values = selectedIndustryValues();
+          if (!values.some((item) => item.toLocaleLowerCase() === value.toLocaleLowerCase())) values.push(value);
+          setupDraft.industries = values;
+          setupDraft.industry = values.join(", ");
+          draw();
+        });
+        root.on("click.bp", "[data-industry-remove]", function () {
+          setupCapture();
+          const value = this.dataset.industryRemove;
+          setupDraft.industries = selectedIndustryValues().filter((item) => item !== value);
+          setupDraft.industry = setupDraft.industries.join(", ");
+          draw();
+        });
         root.on("change.bp", "[data-setup-field]", function () {
           const key = this.dataset.setupField;
           const oldProvider = setupDraft.ai_provider_type;
@@ -1689,12 +1745,25 @@
                 "</div>",
             )
             .join("") || "No pending requests.";
-      else if (tab === "Prediction")
-        h +=
-          bind("predict", "Run Prophet", async () => {
-            await change("predict");
-            frappe.show_alert("Queued. Reload to see the result.");
-          }) +
+      else if (tab === "Prediction") {
+        const readiness = state.prediction_readiness || {};
+        const count = Number(readiness.monthly_count || 0);
+        const remaining = Math.max(0, Number(readiness.monthly_required || 12) - count);
+        const cadenceCard = (title, status, note, ready = false) =>
+          `<article class="bp-prediction-step ${ready ? "is-ready" : ""}"><div class="bp-prediction-step-top"><strong>${e(title)}</strong><span>${e(status)}</span></div><p>${e(note)}</p></article>`;
+        h += '<section class="bp-prediction-readiness"><div class="bp-kicker">FORECAST HISTORY</div><h3>Good forecasts grow from real history.</h3><p class="bp-prediction-reassurance">It is normal for a new business not to have enough history yet. Your planning and forecast tools are useful now; statistical suggestions will become available as closed actuals build up.</p><div class="bp-prediction-steps">' +
+          cadenceCard("Daily", "History source not available yet", "Daily actuals are not recorded in this planning ledger, so daily forecasts are not estimated from monthly totals.") +
+          cadenceCard("Weekly", "History source not available yet", "Weekly actuals are not recorded here yet. Nothing is inferred by splitting a month into weeks.") +
+          cadenceCard("Monthly", readiness.monthly_ready ? "Ready to explore" : `${count} of 12 consecutive months`, readiness.monthly_ready ? `Using closed actuals from ${readiness.history_start} through ${readiness.history_end}.` : `The monthly suggestion becomes available after ${remaining} more consecutive month${remaining === 1 ? "" : "s"} are closed. Missing months do not count as zero.` , readiness.monthly_ready) +
+          cadenceCard("Annual patterns", readiness.seasonality_ready ? "Seasonal pattern can be explored" : `${count} of 24 consecutive months`, "The current Prophet model works monthly; it can consider annual seasonality after 24 consecutive closed months.", readiness.seasonality_ready) +
+          '</div><p class="text-muted bp-prediction-footnote">Daily and weekly forecasting need records at those time scales. The current statistical model uses monthly actuals only; yearly seasonality is part of that monthly model, not a separate annual forecast.</p>' +
+          (readiness.monthly_ready && readiness.prophet_configured
+            ? bind("predict", "Explore a monthly suggestion", async () => {
+                await change("predict");
+                frappe.show_alert("Your monthly suggestion is being prepared.");
+              }, true)
+            : `<p class="bp-prediction-next">${!readiness.prophet_configured ? "The isolated forecasting service needs to be configured by an administrator before a suggestion can run." : "Keep recording and closing actual months. This view will reflect the additional history automatically."}</p>`) +
+          '</section>' +
           state.records["Predictive Forecast"]
             .map(
               (x) =>
@@ -1717,6 +1786,7 @@
                 ),
             )
             .join("");
+      }
       else if (tab === "Team")
         h +=
           table(state.members, ["account", "responsibility"]) +
